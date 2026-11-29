@@ -11,18 +11,16 @@
 //
 // Схема: docs/nap/dec_audit.xsd (официалната XSD на НАП, публикувана 06.06.2022).
 // Проверка: npm run validate:audit -- <файл.xml>
-//
-// Суми: схемата е от 2022 г. и пише „в лв.“; от 01.01.2026 г. сумите се подават в евро
-// (валутата на плащанията през Stripe). Ако НАП публикува нова схема — сменете docs/nap/dec_audit.xsd.
+// Всички суми са в евро.
 
 import { ESHOP_NAP_NO, MERCHANT, padDocNo, fmtAmount, sofiaDateTime } from "./saleDoc.js";
 
 const x = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" }[c]));
 const money = (cents) => fmtAmount(cents);
 
-// Начин на плащане по Приложение № 38: 2 = виртуален ПОС терминал (карта през Stripe).
-// Трябва да съвпада с декларираното в т. 7 на Приложение № 33.
-export const PAYM_CODE = 2;
+// Начин на плащане по Приложение № 38: 4 = доставчик на платежни услуги (Stripe),
+// както е деклариран в т. 7 на Приложение № 33.
+export const PAYM_CODE = 4;
 
 // Нормализира типографски знаци, които липсват в windows-1251.
 const normalize = (s) => String(s).replace(/[—–]/g, "-").replace(/[“”„]/g, '"').replace(/[‘’]/g, "'").replace(/…/g, "...");

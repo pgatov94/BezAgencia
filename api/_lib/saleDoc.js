@@ -78,7 +78,7 @@ export function buildDocData(session) {
     currency: String(session?.currency || "eur").toUpperCase(),
     amountCents: cents,
     items: [{ name, taxGroup: TAX_GROUP, qty: 1, unitCents: cents, totalCents: cents }],
-    payment: "Плащане с банкова карта (неприсъствено, виртуален ПОС — Stripe)",
+    payment: "Плащане с банкова карта (неприсъствено, чрез доставчик на платежни услуги Stripe)",
     customerEmail: session?.customer_details?.email || session?.customer_email || "",
   };
 }
