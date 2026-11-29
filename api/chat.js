@@ -4,6 +4,7 @@ import { timingSafeEqual } from "node:crypto";
 import { supabaseAdmin as supabase } from "./_lib/supabaseAdmin.js";
 import { sendEmail, emailWrap } from "./_lib/email.js";
 import { tokenOk } from "./_lib/unsubscribeToken.js";
+import { fullDocHtml, deliverSaleDoc, padDocNo } from "./_lib/saleDoc.js";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -187,6 +188,31 @@ export default async function handler(req, res) {
       const { error } = await supabase.from("accounting_docs").delete().eq("id", id);
       if (error) throw error;
       return res.status(200).json({ ok: true });
+    }
+
+    /* ───────── ДОКУМЕНТИ ПО ЧЛ. 52о С QR КОД (само админ) ───────── */
+    if (action === "saleDocList") {
+      const { data, error } = await supabase.from("sale_docs").select("id, doc_no, data, created_at").order("doc_no", { ascending: false }).limit(1000);
+      if (error) throw error;
+      const rows = (data || []).map((r) => ({
+        docNo: Number(r.doc_no), no: padDocNo(r.doc_no), date: r.data?.date, time: r.data?.time,
+        orderNo: r.data?.orderNo, txRef: r.data?.txRef, amountCents: r.data?.amountCents, currency: r.data?.currency,
+        customerEmail: r.data?.customerEmail || "", emailedAt: r.data?.emailedAt || null,
+      }));
+      return res.status(200).json({ ok: true, rows });
+    }
+
+    if (action === "saleDocHtml" || action === "saleDocResend") {
+      const no = Number(b.docNo);
+      if (!Number.isInteger(no) || no < 1) return res.status(400).json({ error: "Невалиден номер." });
+      const { data: row, error } = await supabase.from("sale_docs").select("doc_no, data").eq("doc_no", no).maybeSingle();
+      if (error) throw error;
+      if (!row) return res.status(404).json({ error: "Няма такъв документ." });
+      const doc = { ...row.data, docNo: Number(row.doc_no) };
+      if (action === "saleDocHtml") return res.status(200).json({ ok: true, filename: `Dokument-${padDocNo(no)}.html`, html: await fullDocHtml(doc) });
+      if (!doc.customerEmail) return res.status(400).json({ error: "Няма имейл на клиента." });
+      const ok = await deliverSaleDoc({ ...doc, emailedAt: null }, doc.customerEmail);
+      return res.status(ok ? 200 : 502).json(ok ? { ok: true } : { error: "Имейлът не е изпратен." });
     }
 
     /* ───────── ФАКТУРИ КЪМ КЛИЕНТИ (само админ) ───────── */

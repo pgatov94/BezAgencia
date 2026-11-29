@@ -14,6 +14,7 @@
 import crypto from "crypto";
 import { supabaseAdmin as supabase } from "./_lib/supabaseAdmin.js";
 import { sendEmail, emailWrap } from "./_lib/email.js";
+import { issueSaleDoc, deliverSaleDoc } from "./_lib/saleDoc.js";
 
 const INQUIRY_EMAIL = "pgatov94@gmail.com"; // смени, ако смениш и в src/App.jsx
 
@@ -133,6 +134,22 @@ export default async function handler(req, res) {
     const inquiryId = session?.metadata?.inquiryId;
     const amount = session?.amount_total ? (session.amount_total / 100).toFixed(0) : null;
     const customerEmail = session?.customer_details?.email || session?.customer_email || null;
+
+    // Документ по чл. 52о от Н-18 с QR код (вместо фискален бон): издава се веднага при
+    // потвърденото плащане, един път за сесия (повторно известие връща същия документ).
+    // Ако издаването се провали, връщаме 500 и Stripe опитва пак.
+    try {
+      const { doc } = await issueSaleDoc(session);
+      try {
+        await deliverSaleDoc(doc, customerEmail);
+      } catch (e) {
+        console.error("Webhook: документът по чл. 52о не е изпратен на клиента:", e.message);
+      }
+    } catch (e) {
+      console.error("Webhook: неуспешно издаване на документ по чл. 52о:", e.message);
+      res.status(500).json({ error: "Временна грешка, Stripe ще опита пак." });
+      return;
+    }
 
     if (inquiryId && /-V$/.test(String(inquiryId))) {
       try {

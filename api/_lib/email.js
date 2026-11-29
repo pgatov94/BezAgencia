@@ -1,4 +1,4 @@
-export async function sendEmail({ to, subject, html, replyTo }) {
+export async function sendEmail({ to, subject, html, replyTo, attachments }) {
   const RESEND_API_KEY = process.env.RESEND_API_KEY;
   if (!RESEND_API_KEY) {
     console.error("sendEmail: липсва RESEND_API_KEY");
@@ -17,6 +17,7 @@ export async function sendEmail({ to, subject, html, replyTo }) {
         reply_to: replyTo || undefined,
         subject,
         html,
+        attachments: attachments && attachments.length ? attachments : undefined,
       }),
     });
     return resp.ok;

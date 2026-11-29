@@ -3,6 +3,7 @@ import { buildFiles, buildVies, deadlineOf, docPeriod, baseCents, vatCents, prot
 import { downloadExcel, downloadWord, downloadSalesExcel, downloadPurchasesExcel } from "./reports";
 import { downloadNapExcel } from "./napRequest";
 import AdminInvoices from "./AdminInvoices";
+import AdminSaleDocs from "./AdminSaleDocs";
 import { DEFAULT_INVOICE_NOTE } from "./invoiceHtml";
 
 /* Таб „Счетоводство“ — ДДС за лице по чл. 97а ЗДДС (самоначисляване) */
@@ -251,6 +252,7 @@ export default function AdminAccounting({ adminActionFetch, P, company }) {
 
   return (
     <div>
+      <AdminSaleDocs adminActionFetch={adminActionFetch} P={P} />
       <AdminInvoices adminActionFetch={adminActionFetch} P={P} company={company} settings={settings} saleDocs={saleDocs} onChanged={load} />
 
       <div style={card}>
