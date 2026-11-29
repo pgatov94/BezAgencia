@@ -54,7 +54,8 @@ export default function AdminSaleDocs({ adminActionFetch, P }) {
     a.download = data.filename;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    setMsg(`Файл за ${auditMonth}: ${data.count} поръчки, общо ${(data.totalCents / 100).toFixed(2)} €; върнати през Stripe: ${data.refundCount} (${((data.refundCents || 0) / 100).toFixed(2)} €). Подава се в портала на НАП до 15-о число на следващия месец.`);
+    const dl = data.deadline ? `${data.deadline.slice(8, 10)}.${data.deadline.slice(5, 7)}.${data.deadline.slice(0, 4)}` : "15-о число на следващия месец";
+    setMsg(`Файл за ${auditMonth}: ${data.count} поръчки, общо ${(data.totalCents / 100).toFixed(2)} €; върнати през Stripe: ${data.refundCount} (${((data.refundCents || 0) / 100).toFixed(2)} €). Подай го в портала на НАП от 1-во до ${dl} включително.`);
   };
 
   const fmt = (r) => `${(Number(r.amountCents) / 100).toFixed(2)} ${r.currency === "EUR" ? "€" : r.currency}`;
@@ -69,7 +70,7 @@ export default function AdminSaleDocs({ adminActionFetch, P }) {
         <b style={{ fontSize: 14, color: P.ink }}>Месечен одиторски файл (Приложение № 38):</b>
         <input type="month" value={auditMonth} onChange={(e) => setAuditMonth(e.target.value)} style={{ padding: "6px 8px", borderRadius: 8, border: `1px solid ${P.panelBorder}`, background: P.panel, color: P.ink }} />
         <button style={smallBtn} onClick={downloadAudit}>Изтегли XML</button>
-        <span style={{ fontSize: 12.5, color: P.inkMuted }}>Включва документите по дата на плащане и върнатите суми от Stripe за месеца. Сверете с официалната XSD схема на НАП преди подаване.</span>
+        <span style={{ fontSize: 12.5, color: P.inkMuted }}>Включва документите по дата на плащане и върнатите суми от Stripe за месеца. Файлът е по официалната XSD схема на НАП. Подава се с КЕП в портала на НАП → „Подаване на стандартизиран одиторски файл от лице по чл. 3, ал. 17 от Наредба №Н-18/2006 г.“, от 1-во до 15-о число на следващия месец. Може да се подава повторно до 15-о — важи последно подаденият.</span>
       </div>
       {msg && <div style={{ marginBottom: 10, fontSize: 14, color: P.ink }}>{msg}</div>}
       {loading ? (

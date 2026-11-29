@@ -1,15 +1,28 @@
-// Стандартизиран одиторски файл по чл. 52т, ал. 2 и Приложение № 38 от Наредба Н-18/2006 г.
-// Подава се всеки месец до 15-о число на следващия (портал на НАП → Електронни магазини →
-// Стандартизиран одиторски файл от лице по чл. 3, ал. 17).
+// Стандартизиран одиторски файл по Приложение № 38 от Наредба № Н-18/2006 г.
+// (алтернативен режим по чл. 3, ал. 17 — документ по чл. 52о вместо фискален бон).
 //
-// Структурата следва примерния XML, публикуван в интернет (елементи: audit, eik, e_shop_n,
-// domain_name, e_shop_type, creation_date, mon, god, order/orderenum, art/artenum, ...).
-// ВАЖНО: не е валидиран с официалната XSD схема на НАП — сверете с нея преди подаване.
+// Подаване: само чрез е-услугата „Подаване на стандартизиран одиторски файл от лице по
+// чл. 3, ал. 17 от Наредба №Н-18/2006 г.“ в портала на НАП, с КЕП.
+// Срок: от 1-во до 15-о число на месеца, следващ месеца, за който се отнася.
+// В рамките на периода може да се подава многократно — окончателни са последно подадените данни.
+// Един файл = един електронен магазин. Формат XML, кодировка windows-1251.
+// НАП проверява логическата и аритметичната коректност при подаване; при грешки —
+// коригиран файл в 7-дневен срок (чл. 102, ал. 4 ДОПК).
+//
+// Схема: docs/nap/dec_audit.xsd (официалната XSD на НАП, публикувана 06.06.2022).
+// Проверка: npm run validate:audit -- <файл.xml>
+//
+// Суми: схемата е от 2022 г. и пише „в лв.“; от 01.01.2026 г. сумите се подават в евро
+// (валутата на плащанията през Stripe). Ако НАП публикува нова схема — сменете docs/nap/dec_audit.xsd.
 
 import { ESHOP_NAP_NO, MERCHANT, padDocNo, fmtAmount, sofiaDateTime } from "./saleDoc.js";
 
 const x = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" }[c]));
 const money = (cents) => fmtAmount(cents);
+
+// Начин на плащане по Приложение № 38: 2 = виртуален ПОС терминал (карта през Stripe).
+// Трябва да съвпада с декларираното в т. 7 на Приложение № 33.
+export const PAYM_CODE = 2;
 
 // Нормализира типографски знаци, които липсват в windows-1251.
 const normalize = (s) => String(s).replace(/[—–]/g, "-").replace(/[“”„]/g, '"').replace(/[‘’]/g, "'").replace(/…/g, "...");
@@ -70,40 +83,50 @@ export async function fetchMonthRefunds(allDocs, year, month, fetchImpl = fetch)
 }
 
 // docs: редове от sale_docs ({ doc_no, data }) за избрания месец; year, month — числа.
+// Структурата е по официалната XSD схема на НАП (docs/nap/dec_audit.xsd, 06.06.2022):
+// <audit> съдържа ЕДИН елемент <order> с поне един <orderenum> (по един за всяка поръчка).
 export function buildAuditXml(docs, year, month, createdOn = new Date().toISOString().slice(0, 10), refunds = []) {
+  if (!docs.length) {
+    throw Object.assign(new Error("Няма платени поръчки за този месец. По схемата на НАП файлът трябва да съдържа поне една поръчка, затова XML не се генерира."), { code: "NO_ORDERS" });
+  }
   const mm = String(month).padStart(2, "0");
   const orders = docs.map((r) => {
     const d = r.data || {};
-    const it = (d.items && d.items[0]) || {};
+    const items = d.items?.length ? d.items : [{ name: "", qty: 1, unitCents: d.amountCents, totalCents: d.amountCents }];
+    const arts = items.map((it) => `<artenum>
+<art_name>${x(normalize(it.name || "").slice(0, 200))}</art_name>
+<art_quant>${Number(it.qty || 1).toFixed(2)}</art_quant>
+<art_price>${money(it.unitCents)}</art_price>
+<art_vat_rate>0</art_vat_rate>
+<art_vat>0.00</art_vat>
+<art_sum>${money(it.totalCents)}</art_sum>
+</artenum>`).join("\n");
+    const sumItems = items.reduce((t, it) => t + Number(it.totalCents || 0), 0);
+    if (sumItems !== Number(d.amountCents)) {
+      throw new Error(`Документ ${padDocNo(r.doc_no)}: сумата на артикулите (${money(sumItems)}) не съвпада с общата сума (${money(d.amountCents)}).`);
+    }
     const total = money(d.amountCents);
-    return `<order>
-<orderenum>
+    // Без ДДС (лицето не начислява ДДС): ord_total1 = сума артикули - отстъпка; ord_total2 = ord_total1 + ord_vat.
+    return `<orderenum>
 <ord_n>${x(d.orderNo)}</ord_n>
 <ord_d>${x(d.date)}</ord_d>
 <doc_n>${padDocNo(r.doc_no)}</doc_n>
 <doc_date>${x(d.date)}</doc_date>
 <art>
-<artenum>
-<art_name>${x(it.name || "")}</art_name>
-<art_quant>1</art_quant>
-<art_price>${total}</art_price>
-<art_vat_rate>0</art_vat_rate>
-<art_vat>0.00</art_vat>
-<art_sum>${total}</art_sum>
-</artenum>
+${arts}
 </art>
 <ord_total1>${total}</ord_total1>
-<ord_disc>0</ord_disc>
+<ord_disc>0.00</ord_disc>
 <ord_vat>0.00</ord_vat>
 <ord_total2>${total}</ord_total2>
-<paym>2</paym>
+<paym>${PAYM_CODE}</paym>
 <pos_n></pos_n>
 <trans_n>${x(d.txRef)}</trans_n>
 <proc_id></proc_id>
-</orderenum>
-</order>`;
+</orderenum>`;
   }).join("\n");
   const refundTotal = refunds.reduce((t, r) => t + r.amountCents, 0);
+  // r_paym: 2 = по карта (връщането през Stripe е по картата на клиента).
   const rorders = refunds.length
     ? `\n<rorder>\n${refunds.map((r) => `<rorderenum>\n<r_ord_n>${x(r.orderNo)}</r_ord_n>\n<r_amount>${money(r.amountCents)}</r_amount>\n<r_date>${x(r.date)}</r_date>\n<r_paym>2</r_paym>\n</rorderenum>`).join("\n")}\n</rorder>`
     : "";
@@ -116,11 +139,20 @@ export function buildAuditXml(docs, year, month, createdOn = new Date().toISOStr
 <creation_date>${x(createdOn)}</creation_date>
 <mon>${mm}</mon>
 <god>${year}</god>
+<order>
 ${orders}
+</order>
 <r_ord>${refunds.length}</r_ord>${rorders}
 <r_total>${money(refundTotal)}</r_total>
 </audit>
 `;
   const totalCents = docs.reduce((s, r) => s + Number(r.data?.amountCents || 0), 0);
   return { xml, count: docs.length, totalCents, refundCount: refunds.length, refundCents: refundTotal, filename: `Oditorski-fayl-${ESHOP_NAP_NO}-${year}-${mm}.xml` };
+}
+
+// Краен срок за подаване: 15-о число на месеца, следващ отчетния (ГГГГ-ММ-ДД).
+export function auditDeadline(year, month) {
+  const y = month === 12 ? year + 1 : year;
+  const m = month === 12 ? 1 : month + 1;
+  return `${y}-${String(m).padStart(2, "0")}-15`;
 }

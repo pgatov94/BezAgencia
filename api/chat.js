@@ -5,7 +5,7 @@ import { supabaseAdmin as supabase } from "./_lib/supabaseAdmin.js";
 import { sendEmail, emailWrap } from "./_lib/email.js";
 import { tokenOk } from "./_lib/unsubscribeToken.js";
 import { fullDocHtml, deliverSaleDoc, padDocNo } from "./_lib/saleDoc.js";
-import { buildAuditXml, encodeCp1251, fetchMonthRefunds } from "./_lib/auditFile.js";
+import { buildAuditXml, encodeCp1251, fetchMonthRefunds, auditDeadline } from "./_lib/auditFile.js";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -217,8 +217,13 @@ export default async function handler(req, res) {
         // Не издаваме файл с грешно „0 върнати суми“, ако не можем да прочетем Stripe.
         return res.status(502).json({ error: `Не успях да прочета връщанията от Stripe: ${e.message}` });
       }
-      const out = buildAuditXml(rows, year, month, undefined, refunds);
-      return res.status(200).json({ ok: true, filename: out.filename, count: out.count, totalCents: out.totalCents, refundCount: out.refundCount, refundCents: out.refundCents, xmlBase64: encodeCp1251(out.xml).toString("base64") });
+      let out;
+      try {
+        out = buildAuditXml(rows, year, month, undefined, refunds);
+      } catch (e) {
+        return res.status(400).json({ error: e.message });
+      }
+      return res.status(200).json({ ok: true, deadline: auditDeadline(year, month), filename: out.filename, count: out.count, totalCents: out.totalCents, refundCount: out.refundCount, refundCents: out.refundCents, xmlBase64: encodeCp1251(out.xml).toString("base64") });
     }
 
     if (action === "saleDocHtml" || action === "saleDocResend") {
