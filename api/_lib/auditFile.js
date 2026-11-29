@@ -6,7 +6,7 @@
 // domain_name, e_shop_type, creation_date, mon, god, order/orderenum, art/artenum, ...).
 // ВАЖНО: не е валидиран с официалната XSD схема на НАП — сверете с нея преди подаване.
 
-import { ESHOP_NAP_NO, MERCHANT, padDocNo, fmtAmount } from "./saleDoc.js";
+import { ESHOP_NAP_NO, MERCHANT, padDocNo, fmtAmount, sofiaDateTime } from "./saleDoc.js";
 
 const x = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" }[c]));
 const money = (cents) => fmtAmount(cents);
@@ -33,8 +33,44 @@ export function encodeCp1251(text) {
   return out.subarray(0, n);
 }
 
+
+// Върнатите суми през Stripe за месеца (по дата на връщането) — групирани по поръчка.
+// allDocs: всички редове от sale_docs (за съпоставяне по референтния номер на транзакцията).
+export async function fetchMonthRefunds(allDocs, year, month, fetchImpl = fetch) {
+  const key = process.env.STRIPE_SECRET_KEY;
+  if (!key) throw new Error("Липсва STRIPE_SECRET_KEY.");
+  const prefix = `${year}-${String(month).padStart(2, "0")}`;
+  // Широки граници (часови пояс +2/+3), точният месец се филтрира по софийска дата.
+  const gte = Math.floor((Date.UTC(year, month - 1, 1) - 4 * 3600e3) / 1000);
+  const lte = Math.floor((Date.UTC(year, month, 1) + 4 * 3600e3) / 1000);
+  const byTx = new Map(allDocs.map((r) => [r.data?.txRef, r]));
+  const groups = new Map();
+  let after = "";
+  for (let page = 0; page < 20; page++) {
+    const url = `https://api.stripe.com/v1/refunds?limit=100&created[gte]=${gte}&created[lte]=${lte}${after ? `&starting_after=${after}` : ""}`;
+    const resp = await fetchImpl(url, { headers: { Authorization: `Bearer ${key}` } });
+    const body = await resp.json();
+    if (!resp.ok) throw new Error(body?.error?.message || "Грешка при четене на връщанията от Stripe.");
+    for (const rf of body.data || []) {
+      if (rf.status !== "succeeded") continue;
+      const pi = typeof rf.payment_intent === "string" ? rf.payment_intent : rf.payment_intent?.id;
+      const doc = byTx.get(pi);
+      if (!doc) continue;
+      const { date } = sofiaDateTime(new Date(rf.created * 1000));
+      if (!date.startsWith(prefix)) continue;
+      const g = groups.get(doc.doc_no) || { orderNo: doc.data.orderNo, amountCents: 0, date };
+      g.amountCents += Number(rf.amount || 0);
+      if (date > g.date) g.date = date;
+      groups.set(doc.doc_no, g);
+    }
+    if (!body.has_more || !body.data?.length) break;
+    after = body.data[body.data.length - 1].id;
+  }
+  return [...groups.values()].sort((a, b) => a.date.localeCompare(b.date));
+}
+
 // docs: редове от sale_docs ({ doc_no, data }) за избрания месец; year, month — числа.
-export function buildAuditXml(docs, year, month, createdOn = new Date().toISOString().slice(0, 10)) {
+export function buildAuditXml(docs, year, month, createdOn = new Date().toISOString().slice(0, 10), refunds = []) {
   const mm = String(month).padStart(2, "0");
   const orders = docs.map((r) => {
     const d = r.data || {};
@@ -67,6 +103,10 @@ export function buildAuditXml(docs, year, month, createdOn = new Date().toISOStr
 </orderenum>
 </order>`;
   }).join("\n");
+  const refundTotal = refunds.reduce((t, r) => t + r.amountCents, 0);
+  const rorders = refunds.length
+    ? `\n<rorder>\n${refunds.map((r) => `<rorderenum>\n<r_ord_n>${x(r.orderNo)}</r_ord_n>\n<r_amount>${money(r.amountCents)}</r_amount>\n<r_date>${x(r.date)}</r_date>\n<r_paym>2</r_paym>\n</rorderenum>`).join("\n")}\n</rorder>`
+    : "";
   const xml = `<?xml version="1.0" encoding="windows-1251"?>
 <audit>
 <eik>${x(MERCHANT.eik)}</eik>
@@ -77,10 +117,10 @@ export function buildAuditXml(docs, year, month, createdOn = new Date().toISOStr
 <mon>${mm}</mon>
 <god>${year}</god>
 ${orders}
-<r_ord>0</r_ord>
-<r_total>0.00</r_total>
+<r_ord>${refunds.length}</r_ord>${rorders}
+<r_total>${money(refundTotal)}</r_total>
 </audit>
 `;
   const totalCents = docs.reduce((s, r) => s + Number(r.data?.amountCents || 0), 0);
-  return { xml, count: docs.length, totalCents, filename: `Oditorski-fayl-${ESHOP_NAP_NO}-${year}-${mm}.xml` };
+  return { xml, count: docs.length, totalCents, refundCount: refunds.length, refundCents: refundTotal, filename: `Oditorski-fayl-${ESHOP_NAP_NO}-${year}-${mm}.xml` };
 }
