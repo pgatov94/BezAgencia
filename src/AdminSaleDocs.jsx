@@ -5,6 +5,8 @@ export default function AdminSaleDocs({ adminActionFetch, P }) {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState("");
+  const prev = new Date(); prev.setDate(1); prev.setMonth(prev.getMonth() - 1);
+  const [auditMonth, setAuditMonth] = useState(`${prev.getFullYear()}-${String(prev.getMonth() + 1).padStart(2, "0")}`);
 
   const card = { background: P.panel, border: `1px solid ${P.panelBorder}`, borderRadius: 16, padding: "20px 22px", marginBottom: 18 };
   const h = { fontFamily: "Manrope, system-ui, sans-serif", fontWeight: 700, fontSize: 18, color: P.ink, margin: "0 0 12px" };
@@ -38,6 +40,23 @@ export default function AdminSaleDocs({ adminActionFetch, P }) {
     if (ok) load();
   };
 
+  const downloadAudit = async () => {
+    setMsg("");
+    const [y, m] = auditMonth.split("-").map(Number);
+    const { ok, data } = await adminActionFetch({ action: "saleDocAudit", year: y, month: m }, "/api/chat");
+    if (!ok || !data?.xmlBase64) return setMsg(data?.error || "Не успях да генерирам файла.");
+    const bin = atob(data.xmlBase64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const blob = new Blob([bytes], { type: "application/xml" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = data.filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    setMsg(`Файл за ${auditMonth}: ${data.count} поръчки, общо ${(data.totalCents / 100).toFixed(2)} €. Подава се в портала на НАП до 15-о число на следващия месец.`);
+  };
+
   const fmt = (r) => `${(Number(r.amountCents) / 100).toFixed(2)} ${r.currency === "EUR" ? "€" : r.currency}`;
 
   return (
@@ -46,6 +65,12 @@ export default function AdminSaleDocs({ adminActionFetch, P }) {
       <p style={{ margin: "0 0 12px", fontSize: 14, color: P.inkMuted, lineHeight: 1.6 }}>
         Издават се автоматично при всяко платено плащане и се изпращат на клиента по имейл. Номерата са последователни, 10-цифрени. Уникален номер на магазина: RF0008582.
       </p>
+      <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", margin: "0 0 14px", padding: "12px 14px", border: `1px solid ${P.panelBorder}`, borderRadius: 12 }}>
+        <b style={{ fontSize: 14, color: P.ink }}>Месечен одиторски файл (Приложение № 38):</b>
+        <input type="month" value={auditMonth} onChange={(e) => setAuditMonth(e.target.value)} style={{ padding: "6px 8px", borderRadius: 8, border: `1px solid ${P.panelBorder}`, background: P.panel, color: P.ink }} />
+        <button style={smallBtn} onClick={downloadAudit}>Изтегли XML</button>
+        <span style={{ fontSize: 12.5, color: P.inkMuted }}>Включва документите по дата на плащане. Сверете с официалната XSD схема на НАП преди подаване.</span>
+      </div>
       {msg && <div style={{ marginBottom: 10, fontSize: 14, color: P.ink }}>{msg}</div>}
       {loading ? (
         <div style={{ color: P.inkFaint, fontSize: 14 }}>зареждане…</div>

@@ -5,6 +5,7 @@ import { supabaseAdmin as supabase } from "./_lib/supabaseAdmin.js";
 import { sendEmail, emailWrap } from "./_lib/email.js";
 import { tokenOk } from "./_lib/unsubscribeToken.js";
 import { fullDocHtml, deliverSaleDoc, padDocNo } from "./_lib/saleDoc.js";
+import { buildAuditXml, encodeCp1251 } from "./_lib/auditFile.js";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -200,6 +201,17 @@ export default async function handler(req, res) {
         customerEmail: r.data?.customerEmail || "", emailedAt: r.data?.emailedAt || null,
       }));
       return res.status(200).json({ ok: true, rows });
+    }
+
+    if (action === "saleDocAudit") {
+      const year = Number(b.year), month = Number(b.month);
+      if (!Number.isInteger(year) || year < 2026 || year > 2100 || !Number.isInteger(month) || month < 1 || month > 12) return res.status(400).json({ error: "Невалиден месец." });
+      const prefix = `${year}-${String(month).padStart(2, "0")}`;
+      const { data, error } = await supabase.from("sale_docs").select("doc_no, data").order("doc_no", { ascending: true }).limit(5000);
+      if (error) throw error;
+      const rows = (data || []).filter((r) => String(r.data?.date || "").startsWith(prefix));
+      const out = buildAuditXml(rows, year, month);
+      return res.status(200).json({ ok: true, filename: out.filename, count: out.count, totalCents: out.totalCents, xmlBase64: encodeCp1251(out.xml).toString("base64") });
     }
 
     if (action === "saleDocHtml" || action === "saleDocResend") {
