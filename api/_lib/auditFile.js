@@ -22,6 +22,10 @@ const money = (cents) => fmtAmount(cents);
 // както е деклариран в т. 7 на Приложение № 33.
 export const PAYM_CODE = 4;
 
+// Идентификатор на търговеца при доставчика на платежни услуги (Merchant ID в Stripe =
+// ID на Stripe акаунта), както е деклариран в т. 7 на Приложение № 33.
+export const PROC_ID = "acct_1TqtSb1vw442M6Ta";
+
 // Нормализира типографски знаци, които липсват в windows-1251.
 const normalize = (s) => String(s).replace(/[—–]/g, "-").replace(/[“”„]/g, '"').replace(/[‘’]/g, "'").replace(/…/g, "...");
 
@@ -120,7 +124,7 @@ ${arts}
 <paym>${PAYM_CODE}</paym>
 <pos_n></pos_n>
 <trans_n>${x(d.txRef)}</trans_n>
-<proc_id></proc_id>
+<proc_id>${PROC_ID}</proc_id>
 </orderenum>`;
   }).join("\n");
   const refundTotal = refunds.reduce((t, r) => t + r.amountCents, 0);
