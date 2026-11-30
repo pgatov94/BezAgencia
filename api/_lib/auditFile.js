@@ -89,7 +89,7 @@ export async function fetchMonthRefunds(allDocs, year, month, fetchImpl = fetch)
 // <audit> съдържа ЕДИН елемент <order> с поне един <orderenum> (по един за всяка поръчка).
 export function buildAuditXml(docs, year, month, createdOn = new Date().toISOString().slice(0, 10), refunds = []) {
   if (!docs.length) {
-    throw Object.assign(new Error("Няма платени поръчки за този месец. По схемата на НАП файлът трябва да съдържа поне една поръчка, затова XML не се генерира."), { code: "NO_ORDERS" });
+    throw Object.assign(new Error("За този месец няма доставки. По писмо на НАП № М-24-36-14/03.11.2022 г. няма задължение за подаване на нулев одиторски файл (за такъв месец файл не се подава), а схемата на НАП изисква поне една поръчка — затова XML не се генерира."), { code: "NO_ORDERS" });
   }
   const mm = String(month).padStart(2, "0");
   const orders = docs.map((r) => {
