@@ -219,7 +219,8 @@ export default async function handler(req, res) {
       }
       let out;
       try {
-        out = buildAuditXml(rows, year, month, undefined, refunds);
+        if (b.zero && rows.length) return res.status(400).json({ error: "За този месец има издадени документи — изтегли обикновения файл." });
+        out = buildAuditXml(rows, year, month, undefined, refunds, { zero: !!b.zero });
       } catch (e) {
         return res.status(400).json({ error: e.message });
       }

@@ -87,12 +87,12 @@ export async function fetchMonthRefunds(allDocs, year, month, fetchImpl = fetch)
 // docs: редове от sale_docs ({ doc_no, data }) за избрания месец; year, month — числа.
 // Структурата е по официалната XSD схема на НАП (docs/nap/dec_audit.xsd, 06.06.2022):
 // <audit> съдържа ЕДИН елемент <order> с поне един <orderenum> (по един за всяка поръчка).
-export function buildAuditXml(docs, year, month, createdOn = new Date().toISOString().slice(0, 10), refunds = []) {
-  if (!docs.length) {
+export function buildAuditXml(docs, year, month, createdOn = new Date().toISOString().slice(0, 10), refunds = [], { zero = false } = {}) {
+  if (!docs.length && !zero) {
     throw Object.assign(new Error("За този месец няма доставки. По писмо на НАП № М-24-36-14/03.11.2022 г. няма задължение за подаване на нулев одиторски файл (за такъв месец файл не се подава), а схемата на НАП изисква поне една поръчка — затова XML не се генерира."), { code: "NO_ORDERS" });
   }
   const mm = String(month).padStart(2, "0");
-  const orders = docs.map((r) => {
+  const realOrders = docs.map((r) => {
     const d = r.data || {};
     const items = d.items?.length ? d.items : [{ name: "", qty: 1, unitCents: d.amountCents, totalCents: d.amountCents }];
     const arts = items.map((it) => `<artenum>
@@ -127,6 +127,9 @@ ${arts}
 <proc_id>${PROC_ID}</proc_id>
 </orderenum>`;
   }).join("\n");
+  // Нулев файл (по искане): схемата на НАП изисква поне една поръчка, затова при месец без
+  // доставки се записва един запис-заместител с нули и ясно означение.
+  const orders = docs.length ? realOrders : zeroOrderXml(year, mm);
   const refundTotal = refunds.reduce((t, r) => t + r.amountCents, 0);
   // r_paym: 2 = по карта (връщането през Stripe е по картата на клиента).
   const rorders = refunds.length
@@ -150,6 +153,34 @@ ${orders}
 `;
   const totalCents = docs.reduce((s, r) => s + Number(r.data?.amountCents || 0), 0);
   return { xml, count: docs.length, totalCents, refundCount: refunds.length, refundCents: refundTotal, filename: `Oditorski-fayl-${ESHOP_NAP_NO}-${year}-${mm}.xml` };
+}
+
+function zeroOrderXml(year, mm) {
+  const d = `${year}-${mm}-01`;
+  return `<orderenum>
+<ord_n>0</ord_n>
+<ord_d>${d}</ord_d>
+<doc_n>0</doc_n>
+<doc_date>${d}</doc_date>
+<art>
+<artenum>
+<art_name>Няма продажби през месеца</art_name>
+<art_quant>0.00</art_quant>
+<art_price>0.00</art_price>
+<art_vat_rate>0</art_vat_rate>
+<art_vat>0.00</art_vat>
+<art_sum>0.00</art_sum>
+</artenum>
+</art>
+<ord_total1>0.00</ord_total1>
+<ord_disc>0.00</ord_disc>
+<ord_vat>0.00</ord_vat>
+<ord_total2>0.00</ord_total2>
+<paym>${PAYM_CODE}</paym>
+<pos_n></pos_n>
+<trans_n></trans_n>
+<proc_id>${PROC_ID}</proc_id>
+</orderenum>`;
 }
 
 // Краен срок за подаване: 15-о число на месеца, следващ отчетния (ГГГГ-ММ-ДД).
