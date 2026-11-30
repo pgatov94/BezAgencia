@@ -189,3 +189,40 @@ export function auditDeadline(year, month) {
   const m = month === 12 ? 1 : month + 1;
   return `${y}-${String(m).padStart(2, "0")}-15`;
 }
+
+// Excel вариант на същите данни (за преглед/счетоводство; НАП приема само XML).
+export async function buildAuditXlsx(docs, year, month, refunds = []) {
+  const { default: ExcelJS } = await import("exceljs");
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet("Продажби");
+  ws.columns = [
+    { header: "Документ №", key: "doc", width: 14 }, { header: "Поръчка", key: "ord", width: 18 },
+    { header: "Дата", key: "date", width: 12 }, { header: "Артикул", key: "art", width: 44 },
+    { header: "Кол.", key: "qty", width: 7 }, { header: "Ед. цена (EUR)", key: "price", width: 15 },
+    { header: "Сума (EUR)", key: "sum", width: 13 }, { header: "Транзакция (Stripe)", key: "tx", width: 30 },
+    { header: "Имейл на клиента", key: "mail", width: 30 },
+  ];
+  for (const r of docs) {
+    const d = r.data || {};
+    const items = d.items?.length ? d.items : [{ name: "", qty: 1, unitCents: d.amountCents, totalCents: d.amountCents }];
+    for (const it of items) {
+      ws.addRow({ doc: padDocNo(r.doc_no), ord: d.orderNo, date: d.date, art: it.name || "", qty: Number(it.qty || 1), price: Number(it.unitCents || 0) / 100, sum: Number(it.totalCents || 0) / 100, tx: d.txRef || "", mail: d.customerEmail || "" });
+    }
+  }
+  if (!docs.length) ws.addRow({ art: "Няма продажби през месеца" });
+  const n = ws.rowCount;
+  ws.addRow({ art: "Общо", sum: { formula: `SUM(G2:G${Math.max(n, 2)})` } });
+  ws.getRow(1).font = { bold: true };
+  ws.getRow(ws.rowCount).font = { bold: true };
+  ws.getColumn("price").numFmt = "0.00"; ws.getColumn("sum").numFmt = "0.00";
+  ws.views = [{ state: "frozen", ySplit: 1 }];
+  const wr = wb.addWorksheet("Върнати суми");
+  wr.columns = [{ header: "Поръчка", key: "ord", width: 18 }, { header: "Дата", key: "date", width: 12 }, { header: "Сума (EUR)", key: "sum", width: 13 }];
+  for (const f of refunds) wr.addRow({ ord: f.orderNo, date: f.date, sum: Number(f.amountCents || 0) / 100 });
+  if (!refunds.length) wr.addRow({ ord: "Няма върнати суми" });
+  wr.addRow({ ord: "Общо", sum: { formula: `SUM(C2:C${Math.max(wr.rowCount, 2)})` } });
+  wr.getRow(1).font = { bold: true }; wr.getRow(wr.rowCount).font = { bold: true };
+  wr.getColumn("sum").numFmt = "0.00";
+  const buf = Buffer.from(await wb.xlsx.writeBuffer());
+  return { filename: `Prodazhbi-RF0008582-${year}-${String(month).padStart(2, "0")}.xlsx`, buf };
+}

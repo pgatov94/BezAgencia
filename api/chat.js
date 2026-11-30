@@ -5,7 +5,7 @@ import { supabaseAdmin as supabase } from "./_lib/supabaseAdmin.js";
 import { sendEmail, emailWrap } from "./_lib/email.js";
 import { tokenOk } from "./_lib/unsubscribeToken.js";
 import { fullDocHtml, deliverSaleDoc, padDocNo } from "./_lib/saleDoc.js";
-import { buildAuditXml, encodeCp1251, fetchMonthRefunds, auditDeadline } from "./_lib/auditFile.js";
+import { buildAuditXml, buildAuditXlsx, encodeCp1251, fetchMonthRefunds, auditDeadline } from "./_lib/auditFile.js";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -216,6 +216,10 @@ export default async function handler(req, res) {
       } catch (e) {
         // Не издаваме файл с грешно „0 върнати суми“, ако не можем да прочетем Stripe.
         return res.status(502).json({ error: `Не успях да прочета връщанията от Stripe: ${e.message}` });
+      }
+      if (b.format === "xlsx") {
+        const x = await buildAuditXlsx(rows, year, month, refunds);
+        return res.status(200).json({ ok: true, filename: x.filename, xlsxBase64: x.buf.toString("base64") });
       }
       let out;
       try {

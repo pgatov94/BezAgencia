@@ -40,22 +40,34 @@ export default function AdminSaleDocs({ adminActionFetch, P }) {
     if (ok) load();
   };
 
+  const saveB64 = (b64, name, type) => {
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([bytes], { type }));
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  };
+
   const downloadAudit = async () => {
     setMsg("");
     const [y, m] = auditMonth.split("-").map(Number);
     const { ok, data } = await adminActionFetch({ action: "saleDocAudit", year: y, month: m }, "/api/chat");
     if (!ok || !data?.xmlBase64) return setMsg(data?.error || "Не успях да генерирам файла.");
-    const bin = atob(data.xmlBase64);
-    const bytes = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    const blob = new Blob([bytes], { type: "application/xml" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = data.filename;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    saveB64(data.xmlBase64, data.filename, "application/xml");
     const dl = data.deadline ? `${data.deadline.slice(8, 10)}.${data.deadline.slice(5, 7)}.${data.deadline.slice(0, 4)}` : "15-о число на следващия месец";
     setMsg(`Файл за ${auditMonth}: ${data.count} поръчки, общо ${(data.totalCents / 100).toFixed(2)} €; върнати през Stripe: ${data.refundCount} (${((data.refundCents || 0) / 100).toFixed(2)} €). Подай го в портала на НАП от 1-во до ${dl} включително.`);
+  };
+
+  const downloadAuditXlsx = async () => {
+    setMsg("");
+    const [y, m] = auditMonth.split("-").map(Number);
+    const { ok, data } = await adminActionFetch({ action: "saleDocAudit", year: y, month: m, format: "xlsx" }, "/api/chat");
+    if (!ok || !data?.xlsxBase64) return setMsg(data?.error || "Не успях да генерирам Excel файла.");
+    saveB64(data.xlsxBase64, data.filename, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    setMsg(`Excel за ${auditMonth} е изтеглен (продажби и върнати суми). За НАП се подава само XML.`);
   };
 
   const fmt = (r) => `${(Number(r.amountCents) / 100).toFixed(2)} ${r.currency === "EUR" ? "€" : r.currency}`;
@@ -70,6 +82,7 @@ export default function AdminSaleDocs({ adminActionFetch, P }) {
         <b style={{ fontSize: 14, color: P.ink }}>Месечен одиторски файл (Приложение № 38):</b>
         <input type="month" value={auditMonth} onChange={(e) => setAuditMonth(e.target.value)} style={{ padding: "6px 8px", borderRadius: 8, border: `1px solid ${P.panelBorder}`, background: P.panel, color: P.ink }} />
         <button style={smallBtn} onClick={() => downloadAudit()}>Изтегли XML</button>
+        <button style={smallBtn} onClick={() => downloadAuditXlsx()}>Изтегли Excel</button>
         <span style={{ fontSize: 12.5, color: P.inkMuted }}>Включва документите по дата на плащане и върнатите суми от Stripe за месеца. Файлът е по официалната XSD схема на НАП. Подава се с КЕП в портала на НАП → „Подаване на стандартизиран одиторски файл от лице по чл. 3, ал. 17 от Наредба №Н-18/2006 г.“, от 1-во до 15-о число на следващия месец. Може да се подава повторно до 15-о — важи последно подаденият. За месец без продажби се изтегля нулев файл: съдържа един запис-заместител с нули, защото схемата на НАП изисква поне една поръчка (по писмо на НАП № М-24-36-14/2022 такъв файл не е задължителен и порталът може да го откаже).</span>
       </div>
       {msg && <div style={{ marginBottom: 10, fontSize: 14, color: P.ink }}>{msg}</div>}
