@@ -95,7 +95,7 @@ function salesLine(settings, period, seq, doc) {
 
   const cpId = (cp.vatId || "").replace(/\s+/g, "").toUpperCase() || "999999999999999";
   let line =
-    sym(settings.vatId, 15) + sym(period, 6) + intField(0, 4) + intField(seq, 15) +
+    sym(settings.vatId, 15) + sym(period, 6) + sym("0", 4) + intField(seq, 15) +
     sym(docType, 2) + sym(docNo, 20) + sym(bgDate(docDate), 10) +
     sym(cpId, 15) + sym(cp.name, 50) + sym(desc, 30);
   for (const k of SALES_VALUE_ORDER) line += numField(v[k], 15);
@@ -109,7 +109,7 @@ const PURCH_VALUE_ORDER = ["03-30", "03-31", "03-41", "03-32", "03-42", "03-43",
 
 function zeroPurchasesLine(settings, period, seq) {
   let line =
-    sym(settings.vatId, 15) + sym(period, 6) + intField(0, 4) + intField(seq, 15) +
+    sym(settings.vatId, 15) + sym(period, 6) + sym("0", 4) + intField(seq, 15) +
     sym("", 2) + sym("", 20) + sym("", 10) + sym("", 15) + sym("", 50) + sym("", 30);
   for (const _ of PURCH_VALUE_ORDER) line += numField(0, 15);
   line += sym("", 2); // 03-45
@@ -118,6 +118,13 @@ function zeroPurchasesLine(settings, period, seq) {
 
 /* ─────────── DEKLAR.TXT ─────────── */
 
+/** „ЕГН/Три имена“, както в DEKLAR.TXT на счетоводителя; без ЕГН — само имената */
+function submitterField(settings) {
+  const egn = String(settings.submitterEgn || "").trim();
+  const name = String(settings.submitterName || settings.submitter || "").trim();
+  return egn ? `${egn}/${name}` : name;
+}
+
 function deklarLine(settings, period, salesCount, purchasesCount, sums) {
   const f = (c) => numField(c, 15);
   const base = sums.base; // 02-10
@@ -125,7 +132,7 @@ function deklarLine(settings, period, salesCount, purchasesCount, sums) {
   const due = Math.max(vat, 0); // право на данъчен кредит няма → кл. 40 = 0
   const refund = 0;
   let line =
-    sym(settings.vatId, 15) + sym(settings.name, 50) + sym(period, 6) + sym(settings.submitter, 50) +
+    sym(settings.vatId, 15) + sym(settings.name, 50) + sym(period, 6) + sym(submitterField(settings), 50) +
     intField(salesCount, 15) + intField(purchasesCount, 15) +
     f(base) /*01-01*/ + f(vat) /*01-20*/ +
     f(sums.v11) /*01-11*/ + f(sums.v21) /*01-21*/ +
@@ -259,23 +266,6 @@ export function downloadTxt(name, text) {
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 
-/** CSV за проверка (UTF-8 с BOM, отваря се в Excel) */
-export function buildCsv(docs) {
-  const head = ["Тип", "Период", "Дата на фактура", "Номер на фактура", "Контрагент", "ДДС номер", "Държава", "Валута", "Сума", "Курс към EUR", "Данъчна основа EUR", "ДДС 20% EUR", "Протокол №", "Дата на протокол", "Код вид документ", "Поле в дневник продажби"];
-  const rows = docs.map((d) => {
-    const base = baseCents(d);
-    const exp = d.kind === "expense";
-    return [
-      exp ? "Разход (протокол чл.117)" : "Приход (чл.21, ал.2)", docPeriod(d), d.invoiceDate, d.invoiceNo,
-      d.counterparty?.name, d.counterparty?.vatId, d.counterparty?.country, d.currency || "EUR", d.amount, d.currency === "EUR" || !d.currency ? 1 : d.rate,
-      (base / 100).toFixed(2), exp ? (vatCents(base) / 100).toFixed(2) : "0.00", exp ? d.protocolNo : "", exp ? d.protocolDate : "",
-      exp ? "09" : d.docType || "01", exp ? "02-26 / 02-22" : "02-17",
-    ];
-  });
-  const esc = (x) => `"${String(x ?? "").replace(/"/g, '""')}"`;
-  return "﻿" + [head, ...rows].map((r) => r.map(esc).join(";")).join("\r\n");
-}
-
 /** Печатна форма на протокол по чл. 117 ЗДДС (HTML → Печат / Запази като PDF) */
 export function protocolHtml(settings, doc, company) {
   const base = baseCents(doc), vat = vatCents(base);
@@ -340,4 +330,51 @@ export function declTable(sums) {
     ["81", "ДДС за възстановяване по чл. 92, ал. 3 ЗДДС", 0],
     ["82", "ДДС за възстановяване по чл. 92, ал. 4 ЗДДС", 0],
   ];
+}
+
+
+/* ─────────── Печатна форма (Печат → Запази като PDF): справка-декларация + дневници ─────────── */
+
+const DOC_TYPE_NAMES = { "01": "Фактура", "02": "Дебитно изв.", "03": "Кредитно изв.", "09": "ПЗДДС" };
+const dotDate = (iso) => (/^(\d{4})-(\d{2})-(\d{2})/.test(iso || "") ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : "");
+const SALES_COL_ORDER = ["02-10", "02-20", "02-11", "02-21", "02-12", "02-26", "02-22", "02-23", "02-13", "02-24", "02-14", "02-15", "02-16", "02-17", "02-18", "02-19", "02-25"];
+
+export function printHtml(settings, result, period) {
+  const e = (x) => String(x ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const m2 = (c) => (c / 100).toFixed(2);
+  const per = `${period.slice(4)}.${period.slice(0, 4)}`;
+  const today = new Date();
+  const todayStr = `${String(today.getDate()).padStart(2, "0")}.${String(today.getMonth() + 1).padStart(2, "0")}.${today.getFullYear()}`;
+  const declarant = String(settings.submitterName || settings.submitter || "");
+  const rows = declTable(result.sums);
+  const decl = rows.map(([k, d, v]) => `<tr><td class="c">${e(k)}</td><td>${e(d)}</td><td class="r">${Number(v).toFixed(2)}</td></tr>`).join("");
+
+  const sumCols = Object.fromEntries(SALES_COL_ORDER.map((k) => [k, 0]));
+  const salesRows = result.rows.map((r) => {
+    SALES_COL_ORDER.forEach((k) => { sumCols[k] += r.v[k]; });
+    return `<tr><td class="c">${r.seq}</td><td class="c">0</td><td class="c">${e(DOC_TYPE_NAMES[r.docType] || r.docType)}</td><td>${e(r.docNo)}</td><td>${e(dotDate(r.docDate))}</td><td>${e(r.cpId)}</td><td>${e(r.cpName)}</td><td>${e(r.desc)}</td>${SALES_COL_ORDER.map((k) => `<td class="r">${m2(r.v[k])}</td>`).join("")}</tr>`;
+  }).join("");
+  const salesHead = ["Ред №", "Клон", "Вид док.", "Номер", "Дата", "ИН контрагент", "Име на контрагента", "Вид стока/услуга", "02-10 Общо ДО", "02-20 Начислен ДДС", "02-11 ДО 20%", "02-21 ДДС 20%", "02-12 ДО ВОП", "02-26 ДО чл. 82, ал. 2-6", "02-22 ДДС ВОП/чл. 82", "02-23 ДДС лични нужди", "02-13 ДО 9%", "02-24 ДДС 9%", "02-14 ДО 0% гл. 3", "02-15 ДО 0% ВОД", "02-16 ДО 0% чл. 140/146/173", "02-17 ДО услуги чл. 21, ал. 2", "02-18 ДО чл. 69, ал. 2", "02-19 ДО освободени", "02-25 ДО посредник"].map((h) => `<th>${e(h)}</th>`).join("");
+
+  const purchHead = ["Ред №", "Клон", "Вид док.", "Номер", "Дата", "ИН контрагент", "Име на контрагента", "Вид стока/услуга", "03-30 ДО без право на кредит", "03-31 ДО пълен кредит", "03-41 ДДС пълен кредит", "03-32 ДО частичен кредит", "03-42 ДДС частичен кредит", "03-43 Коеф. чл. 73, ал. 5", "03-44 Годишна корекция"].map((h) => `<th>${e(h)}</th>`).join("");
+
+  const sign = `<div class="sign"><div>Гл. счетоводител:</div><div>Управител: ${e(declarant)}</div></div>`;
+  return `<!doctype html><html lang="bg"><head><meta charset="utf-8"><title>ДДС ${e(per)} — ${e(settings.name)}</title>
+<style>@page{size:A4 landscape;margin:12mm}body{font-family:Arial,sans-serif;color:#111;font-size:11px}
+h1{font-size:16px;margin:0 0 2px;text-align:center}h2{font-size:12px;font-weight:normal;margin:0 0 10px;text-align:center}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #777;padding:3px 4px;vertical-align:top}th{background:#eee;font-size:9px}
+td.r{text-align:right;white-space:nowrap}td.c{text-align:center}.meta{display:flex;justify-content:space-between;margin:0 0 8px;line-height:1.6}
+.page{page-break-after:always}.page:last-child{page-break-after:auto}.sign{display:flex;justify-content:space-between;margin-top:26px;font-size:12px}
+.decl td,.decl th{font-size:9.5px;padding:1px 4px}.decl .stmt{font-size:10.5px;margin-top:8px;line-height:1.5}.wide th,.wide td{font-size:8.5px;padding:2px 3px}.stmt{margin-top:14px;line-height:1.7;font-size:12px}</style></head><body>
+<div class="page decl"><h1>СПРАВКА-ДЕКЛАРАЦИЯ ЗА ДАНЪК ВЪРХУ ДОБАВЕНАТА СТОЙНОСТ</h1><h2>Данъчен период: ${e(per)}</h2>
+<div class="meta"><div><b>${e(settings.name)}</b><br>${e(settings.companyAddress || "")}</div><div style="text-align:right">ИН по ЗДДС: <b>${e(settings.vatId)}</b><br>ИН: ${e(String(settings.vatId || "").replace(/^BG/i, ""))}</div></div>
+<table><tr><th style="width:44px">Кл.</th><th>Описание</th><th style="width:110px">Сума (EUR)</th></tr>${decl}</table>
+<div class="stmt">Долуподписаният, ${e(declarant)}, декларирам, че представлявам лицето, посочено в кл. А, и посочената в този формуляр информация е вярна и точна. Известно ми е, че за неверни данни нося отговорност по чл. 313 НК.<br>Дата на съставяне: ${todayStr} г. &nbsp; Длъжност: Управител &nbsp; Подпис и печат: ________________</div></div>
+<div class="page wide"><h1>Дневник на продажбите на ${e(settings.name)}</h1><h2>ИН по ЗДДС ${e(settings.vatId)} · Данъчен период ${e(per)} г.</h2>
+<table><tr>${salesHead}</tr>${salesRows || `<tr><td colspan="25" class="c">Няма записи</td></tr>`}
+<tr><td colspan="8" class="r"><b>Общо:</b></td>${SALES_COL_ORDER.map((k) => `<td class="r"><b>${m2(sumCols[k])}</b></td>`).join("")}</tr></table>${sign}</div>
+<div class="page wide"><h1>Дневник на покупките на ${e(settings.name)}</h1><h2>ИН по ЗДДС ${e(settings.vatId)} · Данъчен период ${e(per)} г.</h2>
+<table><tr>${purchHead}</tr><tr><td colspan="15" class="c">Няма документи — лице по чл. 97а (нулев запис)</td></tr>
+<tr><td colspan="8" class="r"><b>Общо:</b></td>${new Array(7).fill('<td class="r"><b>0.00</b></td>').join("")}</tr></table>${sign}</div>
+</body></html>`;
 }
