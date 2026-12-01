@@ -56,9 +56,9 @@ const SOCIAL_LINKS = {
 };
 
 // Смени с реални данни преди да пуснеш сайта на живо.
-const CONTACT_PHONE = "+359 882 225 301";
-const VIBER_LINK = "viber://chat?number=+359882225301";
-const WHATSAPP_LINK = "https://wa.me/359882225301";
+const CONTACT_PHONE = "+359 897 777 219";
+const VIBER_LINK = "viber://chat?number=+359897777219";
+const WHATSAPP_LINK = "https://wa.me/359897777219";
 const BANK_INFO = {
   bankName: "Име на банката",
   companyName: "БезАгенция ЕООД",

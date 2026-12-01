@@ -64,8 +64,8 @@ const SOCIAL_LINKS = {
 };
 
 // Смени с реални данни преди да пуснеш сайта на живо.
-const VIBER_LINK = "viber://chat?number=+359882225301";
-const WHATSAPP_LINK = "https://wa.me/359882225301";
+const VIBER_LINK = "viber://chat?number=+359897777219";
+const WHATSAPP_LINK = "https://wa.me/359897777219";
 const COMPANY_INFO = {
   companyName: "„БезАгенция“ ЕООД",
   eik: "208991291",
@@ -5582,13 +5582,13 @@ export default function BezAgenciaLuxuryApp() {
             <div>
               <div style={{ fontSize: 13.5, fontWeight: 700, letterSpacing: 1.5, textTransform: "uppercase", color: FOOT.gold, marginBottom: 14 }}>Контакти</div>
               <div style={{ display: "flex", flexDirection: "column", gap: 10, fontSize: 15, color: FOOT.muted, lineHeight: 1.5 }}>
-                <a href={SOCIAL_LINKS.facebook} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 8, color: FOOT.muted, textDecoration: "none" }}>
-                  <SiFacebook size={17} color="#1877F2" />
-                  Пиши ни във Facebook
+                <a href={VIBER_LINK} style={{ display: "inline-flex", alignItems: "center", gap: 8, color: FOOT.muted, textDecoration: "none" }}>
+                  <SiViber size={17} color={BRAND_COLORS.viber.bg} />
+                  Пиши ми във Viber
                 </a>
-                <a href={SOCIAL_LINKS.instagram} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 8, color: FOOT.muted, textDecoration: "none" }}>
-                  <SiInstagram size={17} color="#E4405F" />
-                  Пиши ни в Instagram
+                <a href={WHATSAPP_LINK} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 8, color: FOOT.muted, textDecoration: "none" }}>
+                  <SiWhatsapp size={17} color={BRAND_COLORS.whatsapp.bg} />
+                  Пиши ми в WhatsApp
                 </a>
               </div>
             </div>
@@ -5645,6 +5645,8 @@ export default function BezAgenciaLuxuryApp() {
             </div>
 
             <div style={{ display: "flex", justifyContent: "center", gap: 10 }}>
+              <SocialIcon id="viber" href={VIBER_LINK} />
+              <SocialIcon id="whatsapp" href={WHATSAPP_LINK} />
               <SocialIcon id="facebook" href={SOCIAL_LINKS.facebook} />
               <SocialIcon id="instagram" href={SOCIAL_LINKS.instagram} />
             </div>
