@@ -144,6 +144,17 @@ const CHILD_AGE_OPTIONS = Array.from({ length: 18 }, (_, i) => {
   return { value: String(i), label: `${i} години` };
 });
 
+/** Оферта, на която остават ≤ 2 дни до деня на заминаване (flightDateFrom, гггг-мм-дд), се скрива от сайта; остава в админ панела. */
+function isDealExpired(d) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d?.flightDateFrom || "");
+  if (!m) return false;
+  const dep = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((dep - today) / 86400000) <= 2;
+}
+const dealTotal = (d) => Number(d.totalPrice ?? ((Number(d.flightPrice) || 0) + (Number(d.hotelPrice) || 0))) || 0;
+
 const DEAL_TAGS = {
   flash: { label: "Светкавична оферта", color: "#E2694A" },
   lastminute: { label: "Последна минута", color: "#2E6F95" },
@@ -1630,7 +1641,7 @@ export default function BezAgenciaLuxuryApp() {
   const [dealsLoading, setDealsLoading] = useState(false);
   const [dealsFilterDeparture, setDealsFilterDeparture] = useState("");
   const [dealImages, setDealImages] = useState({}); // id -> data URL ("" ако офертата няма снимка)
-  const publicDeals = useMemo(() => deals.filter((d) => !d.hidden), [deals]);
+  const publicDeals = useMemo(() => deals.filter((d) => !d.hidden && !isDealExpired(d)).sort((a, b) => dealTotal(a) - dealTotal(b)), [deals]);
   const [dealsQuery, setDealsQuery] = useState("");
   const [dealsShowAll, setDealsShowAll] = useState(false);
   const [viewW, setViewW] = useState(() => (typeof window !== "undefined" ? window.innerWidth : 1280));
@@ -3192,7 +3203,7 @@ export default function BezAgenciaLuxuryApp() {
     const commissionPct = 5;
     return {
       inquiriesCount: adminContacts.length,
-      dealsCount: deals.filter((d) => !d.hidden).length,
+      dealsCount: deals.filter((d) => !d.hidden && !isDealExpired(d)).length,
       paymentsCount: adminPayments.length,
       totalPayments, paidSum, pendingSum,
       estimatedCommission: Math.round(paidSum * (commissionPct / 100)),
@@ -5382,7 +5393,7 @@ export default function BezAgenciaLuxuryApp() {
                     {deals.map((d) => (
                       <div key={d.id} className="lux-hover" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: editingDealId === d.id ? "rgba(212,175,55,0.08)" : PALETTE.panel, border: `1px solid ${editingDealId === d.id ? "rgba(212,175,55,0.4)" : PALETTE.panelBorder}`, borderRadius: 10, padding: "10px 14px", gap: 10, flexWrap: "wrap", opacity: d.hidden ? 0.6 : 1 }}>
                         {dealImg(d) && <img src={dealImg(d)} alt="" style={{ width: 40, height: 28, objectFit: "cover", borderRadius: 6, flexShrink: 0 }} />}
-                        <span style={{ fontSize: 15, color: PALETTE.ink, fontWeight: 600 }}>{d.title} <span style={{ color: PALETTE.inkFaint, fontWeight: 400 }}>({d.city})</span>{d.hidden && <span style={{ marginLeft: 8, fontSize: 11, fontWeight: 800, letterSpacing: 0.8, textTransform: "uppercase", color: PALETTE.coralDark, background: "rgba(184,75,49,0.10)", border: "1px solid rgba(184,75,49,0.3)", borderRadius: 20, padding: "2px 9px" }}>Скрита от сайта</span>}</span>
+                        <span style={{ fontSize: 15, color: PALETTE.ink, fontWeight: 600 }}>{d.title} <span style={{ color: PALETTE.inkFaint, fontWeight: 400 }}>({d.city})</span>{(d.hidden || isDealExpired(d)) && <span style={{ marginLeft: 8, fontSize: 11, fontWeight: 800, letterSpacing: 0.8, textTransform: "uppercase", color: PALETTE.coralDark, background: "rgba(184,75,49,0.10)", border: "1px solid rgba(184,75,49,0.3)", borderRadius: 20, padding: "2px 9px" }}>{d.hidden ? "Скрита от сайта" : "Скрита автоматично (заминаване до 2 дни)"}</span>}</span>
                         <span style={{ fontSize: 11.5, color: PALETTE.inkFaint }}>{d.departureFrom ? `от ${d.departureFrom} · ` : ""}✈ {d.flightPrice ?? "—"} € · 🏨 {d.hotelPrice ?? "—"} €</span>
                         <span style={{ fontFamily: "Manrope, system-ui, sans-serif", fontWeight: 700, color: PALETTE.goldText }}>{d.totalPrice ?? ((Number(d.flightPrice) || 0) + (Number(d.hotelPrice) || 0))} €</span>
                         <div style={{ display: "flex", gap: 6 }}>
