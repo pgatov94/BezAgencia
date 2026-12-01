@@ -5429,7 +5429,7 @@ export default function BezAgenciaLuxuryApp() {
                             }}><Trash2 size={13} /></button>
                           </div>
                         </div>
-                        <div style={{ fontSize: 15.5, color: PALETTE.inkMuted, marginTop: 2 }}>{c.email} · {c.city}{c.city && c.country ? ", " : ""}{c.country}</div>
+                        <div style={{ fontSize: 15.5, color: PALETTE.inkMuted, marginTop: 2 }}>{c.email}{c.phone && <> · <a href={`tel:${String(c.phone).replace(/[^\d+]/g, "")}`} style={{ color: PALETTE.ink, fontWeight: 600, textDecoration: "none" }}>{c.phone}</a></>} · {c.city}{c.city && c.country ? ", " : ""}{c.country}</div>
                       </div>
                     ))}
                     {!adminContactsLoading && adminContacts.length === 0 && <p style={{ fontSize: 15, color: PALETTE.inkMuted }}>Все още няма запитвания.</p>}
