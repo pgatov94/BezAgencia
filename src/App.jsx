@@ -5582,17 +5582,13 @@ export default function BezAgenciaLuxuryApp() {
             <div>
               <div style={{ fontSize: 13.5, fontWeight: 700, letterSpacing: 1.5, textTransform: "uppercase", color: FOOT.gold, marginBottom: 14 }}>Контакти</div>
               <div style={{ display: "flex", flexDirection: "column", gap: 10, fontSize: 15, color: FOOT.muted, lineHeight: 1.5 }}>
-                <a href={VIBER_LINK} style={{ display: "inline-flex", alignItems: "center", gap: 8, color: FOOT.muted, textDecoration: "none" }}>
-                  <SiViber size={17} color={BRAND_COLORS.viber.bg} />
-                  Пиши ми във Viber
+                <a href={SOCIAL_LINKS.facebook} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 8, color: FOOT.muted, textDecoration: "none" }}>
+                  <SiFacebook size={17} color="#1877F2" />
+                  Пиши ни във Facebook
                 </a>
-                <a href={WHATSAPP_LINK} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 8, color: FOOT.muted, textDecoration: "none" }}>
-                  <SiWhatsapp size={17} color={BRAND_COLORS.whatsapp.bg} />
-                  Пиши ми в WhatsApp
-                </a>
-                <a href={`mailto:${INQUIRY_EMAIL}`} style={{ display: "inline-flex", alignItems: "center", gap: 8, color: FOOT.muted, textDecoration: "none" }}>
-                  <Mail size={17} color={FOOT.gold} />
-                  {INQUIRY_EMAIL}
+                <a href={SOCIAL_LINKS.instagram} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 8, color: FOOT.muted, textDecoration: "none" }}>
+                  <SiInstagram size={17} color="#E4405F" />
+                  Пиши ни в Instagram
                 </a>
               </div>
             </div>
@@ -5640,7 +5636,6 @@ export default function BezAgenciaLuxuryApp() {
           <div style={{ borderTop: `1px solid ${FOOT.border}`, paddingTop: 14, textAlign: "center" }}>
             <div style={{ display: "flex", justifyContent: "center", gap: "6px 22px", flexWrap: "wrap", marginBottom: 12, fontSize: 15 }}>
               <button onClick={() => setShowAbout(true)} className="lux-link" style={{ background: "none", border: "none", color: FOOT.muted, cursor: "pointer" }}>За нас</button>
-              <a href={`mailto:${INQUIRY_EMAIL}`} style={{ color: FOOT.muted, textDecoration: "none" }}>Контакти</a>
               <a href={LEGAL_LINKS.terms} target="_blank" rel="noopener noreferrer" style={{ color: FOOT.muted, textDecoration: "none" }}>Общи условия</a>
               <a href={LEGAL_LINKS.privacy} target="_blank" rel="noopener noreferrer" style={{ color: FOOT.muted, textDecoration: "none" }}>Политика за поверителност</a>
               <a href={LEGAL_LINKS.cookies} target="_blank" rel="noopener noreferrer" style={{ color: FOOT.muted, textDecoration: "none" }}>Политика за бисквитки</a>
@@ -5650,8 +5645,6 @@ export default function BezAgenciaLuxuryApp() {
             </div>
 
             <div style={{ display: "flex", justifyContent: "center", gap: 10 }}>
-              <SocialIcon id="viber" href={VIBER_LINK} />
-              <SocialIcon id="whatsapp" href={WHATSAPP_LINK} />
               <SocialIcon id="facebook" href={SOCIAL_LINKS.facebook} />
               <SocialIcon id="instagram" href={SOCIAL_LINKS.instagram} />
             </div>
