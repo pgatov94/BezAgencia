@@ -1252,7 +1252,8 @@ const LEGAL_LINKS = { terms: "/obshti-uslovia", privacy: "/politika-poveritelnos
 const CONSENT_KEY = "ba_consent";
 const CONSENT_MS = 365 * 24 * 3600 * 1000; // 12 месеца, както е в Политиката за бисквитки
 const GA_ID = import.meta.env.VITE_GA_ID || "";
-const GADS_ID = import.meta.env.VITE_GADS_ID || "";
+const GADS_ID = import.meta.env.VITE_GADS_ID || "AW-18608515563"; // Google Ads
+const GADS_INQUIRY_LABEL = "3Ab9COzBzsMdEOvTnalF"; // конверсия „Заявка за оферта“
 const META_PIXEL_ID = import.meta.env.VITE_META_PIXEL_ID || "";
 const GTM_ID = import.meta.env.VITE_GTM_ID || "GTM-T4WM4L5Z"; // Google Tag Manager контейнер (Google Ads)
 
@@ -2047,6 +2048,12 @@ export default function BezAgenciaLuxuryApp() {
       // Конверсия за Google Ads (тригер в GTM: персонализирано събитие „zapitvane_izprateno“)
       if (customerOk && !isEdit) {
         try { (window.dataLayer = window.dataLayer || []).push({ event: "zapitvane_izprateno", inquiry_id: id, ot_svetkavichna: !!fromDealTitle }); } catch { /* */ }
+        // Изпраща се само ако посетителят е приел маркетингови бисквитки (тогава е зареден Google тагът)
+        try {
+          if (window.gtag && window.__baTrackers?.gads) {
+            window.gtag("event", "conversion", { send_to: `${GADS_ID}/${GADS_INQUIRY_LABEL}`, transaction_id: id });
+          }
+        } catch { /* */ }
       }
       try {
         await db.set(
