@@ -1254,6 +1254,16 @@ const CONSENT_MS = 365 * 24 * 3600 * 1000; // 12 месеца, както е в 
 const GA_ID = import.meta.env.VITE_GA_ID || "";
 const GADS_ID = import.meta.env.VITE_GADS_ID || "";
 const META_PIXEL_ID = import.meta.env.VITE_META_PIXEL_ID || "";
+const GTM_ID = import.meta.env.VITE_GTM_ID || "GTM-T4WM4L5Z"; // Google Tag Manager контейнер (Google Ads)
+
+// Параметри от рекламите (gclid, utm_…), които трябва да останат в адреса, за да се отчете кликът.
+const AD_PARAMS = /^(gclid|gbraid|wbraid|utm_[a-z]+)$/;
+const urlKeepingAdParams = () => {
+  const keep = new URLSearchParams();
+  new URLSearchParams(window.location.search).forEach((v, k) => { if (AD_PARAMS.test(k)) keep.set(k, v); });
+  const q = keep.toString();
+  return window.location.pathname + (q ? "?" + q : "");
+};
 
 const readConsent = () => {
   try {
@@ -1273,14 +1283,31 @@ function loadTrackers(c) {
   if (!c || typeof window === "undefined") return;
   window.__baTrackers = window.__baTrackers || {};
   const T = window.__baTrackers;
+  window.dataLayer = window.dataLayer || [];
+  if (!window.gtag) window.gtag = function () { window.dataLayer.push(arguments); };
+  // Google Consent Mode v2 — подаваме избора от банера на таговете на Google
+  const consentState = {
+    analytics_storage: c.analytics ? "granted" : "denied",
+    ad_storage: c.marketing ? "granted" : "denied",
+    ad_user_data: c.marketing ? "granted" : "denied",
+    ad_personalization: c.marketing ? "granted" : "denied",
+  };
+  if (!T.consentDefault) { T.consentDefault = true; window.gtag("consent", "default", consentState); }
+  else window.gtag("consent", "update", consentState);
+  // Google Tag Manager — зарежда се само след съгласие за анализ или маркетинг
+  if ((c.analytics || c.marketing) && GTM_ID && !T.gtm) {
+    T.gtm = true;
+    window.dataLayer.push({ "gtm.start": Date.now(), event: "gtm.js" });
+    const g = document.createElement("script");
+    g.async = true; g.src = `https://www.googletagmanager.com/gtm.js?id=${encodeURIComponent(GTM_ID)}`;
+    document.head.appendChild(g);
+  }
   const gtagId = (c.analytics && GA_ID) || (c.marketing && GADS_ID) || "";
   if (gtagId && !T.gtag) {
     T.gtag = true;
     const s = document.createElement("script");
     s.async = true; s.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gtagId)}`;
     document.head.appendChild(s);
-    window.dataLayer = window.dataLayer || [];
-    window.gtag = function () { window.dataLayer.push(arguments); };
     window.gtag("js", new Date());
   }
   if (window.gtag) {
@@ -2017,6 +2044,10 @@ export default function BezAgenciaLuxuryApp() {
         replyTo: email,
       });
       setSendStatus(customerOk ? "sent" : "error");
+      // Конверсия за Google Ads (тригер в GTM: персонализирано събитие „zapitvane_izprateno“)
+      if (customerOk && !isEdit) {
+        try { (window.dataLayer = window.dataLayer || []).push({ event: "zapitvane_izprateno", inquiry_id: id, ot_svetkavichna: !!fromDealTitle }); } catch { /* */ }
+      }
       try {
         await db.set(
           `inquiry:${id}`,
@@ -2157,14 +2188,14 @@ export default function BezAgenciaLuxuryApp() {
     }
 
     if (dealsParam) {
-      window.history.replaceState({}, "", window.location.pathname);
+      window.history.replaceState({}, "", urlKeepingAdParams());
       goToOffers();
       return;
     }
 
     // Директен линк към запитването (напр. за връзки към сайта в Google Ads): bezagencia.com/?zapitvane=1
     if (params.get("zapitvane")) {
-      window.history.replaceState({}, "", window.location.pathname);
+      window.history.replaceState({}, "", urlKeepingAdParams());
       resetWizard();
       setModalPage(null);
       setPage("wizard");
