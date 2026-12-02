@@ -1717,7 +1717,9 @@ export default function BezAgenciaLuxuryApp() {
   const [adminPasscodeInput, setAdminPasscodeInput] = useState("");
   const [rememberAdmin, setRememberAdmin] = useState(true);
   const [adminAuthChecked, setAdminAuthChecked] = useState(false);
-  const [adminTab, setAdminTab] = useState("payments"); // payments | deals | contacts | analytics | email
+  const [adminTab, setAdminTab] = useState(() => {
+    try { return sessionStorage.getItem("ba_admin_tab") || "payments"; } catch { return "payments"; }
+  }); // payments | deals | contacts | analytics | email
 
   const [adminIdInput, setAdminIdInput] = useState("");
   const [adminAmountInput, setAdminAmountInput] = useState("");
@@ -2610,14 +2612,19 @@ export default function BezAgenciaLuxuryApp() {
     })();
   }, []);
 
-  // Когато излезем от Админ панела, адресът /admin се връща на началния.
+  // Докато сме в Админ панела, адресът е /admin — така презареждането ни оставя в панела.
+  // Когато излезем от него, адресът се връща на началния.
   useEffect(() => {
     try {
-      if (page !== "admin" && /^\/admin\/?$/.test(window.location.pathname)) {
-        window.history.replaceState({}, "", "/");
-      }
+      const onAdmin = /^\/admin\/?$/.test(window.location.pathname);
+      if (page === "admin" && !onAdmin) window.history.replaceState({}, "", "/admin");
+      else if (page !== "admin" && onAdmin) window.history.replaceState({}, "", "/");
     } catch { /* */ }
   }, [page]);
+  // Помним и отворения таб в панела за презареждане
+  useEffect(() => {
+    try { sessionStorage.setItem("ba_admin_tab", adminTab); } catch { /* */ }
+  }, [adminTab]);
 
   // Помни дали последно сме били в Админ панела, за да не ни връща
   // обратно към началния екран при обикновено презареждане на страницата.
