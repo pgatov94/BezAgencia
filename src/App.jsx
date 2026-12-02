@@ -2162,6 +2162,15 @@ export default function BezAgenciaLuxuryApp() {
       return;
     }
 
+    // Директен линк към запитването (напр. за връзки към сайта в Google Ads): bezagencia.com/?zapitvane=1
+    if (params.get("zapitvane")) {
+      window.history.replaceState({}, "", window.location.pathname);
+      resetWizard();
+      setModalPage(null);
+      setPage("wizard");
+      return;
+    }
+
     if (offerParam) {
       setPage("offerView");
       window.history.replaceState({}, "", window.location.pathname);
