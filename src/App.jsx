@@ -1338,6 +1338,7 @@ function clearTrackingCookies() {
       }
     });
     sessionStorage.removeItem("ba_session_id");
+    sessionStorage.removeItem("ba_src"); sessionStorage.removeItem("ba_ref");
   } catch { /* */ }
 }
 
@@ -1743,6 +1744,7 @@ export default function BezAgenciaLuxuryApp() {
   const [adminSubscribers, setAdminSubscribers] = useState([]);
   const [visitStats, setVisitStats] = useState(null);
   const [visitStatsLoading, setVisitStatsLoading] = useState(false);
+  const [sourcesPeriod, setSourcesPeriod] = useState("last30");
   const [adminSubscribersLoading, setAdminSubscribersLoading] = useState(false);
 
   /* ── Помощни изчисления, наследени от съществуващата логика ───────── */
@@ -2064,6 +2066,7 @@ export default function BezAgenciaLuxuryApp() {
             dateFrom, dateTo, approxDates, findLowestPrice, lowestPriceMonth,
             visitPurpose, vacationType, accommodationTypes, comment,
             fromDealTitle: fromDealTitle || null,
+            source: cookieConsent?.analytics ? db.landing() : null,
             createdAt: Date.now(),
           }),
           true
@@ -5554,6 +5557,101 @@ export default function BezAgenciaLuxuryApp() {
                         <StatCard icon={<Users size={18} />} label="Уникални посетители (30 дни)" value={visitStats.uniqueVisitors.last30} />
                       </div>
 
+                      {visitStats.sources && (() => {
+                        const list = visitStats.sources[sourcesPeriod] || [];
+                        const totS = list.reduce((a, x) => a + x.sessions, 0);
+                        const totI = list.reduce((a, x) => a + x.inquiries, 0);
+                        const paidS = list.filter((x) => x.paid).reduce((a, x) => a + x.sessions, 0);
+                        const paidI = list.filter((x) => x.paid).reduce((a, x) => a + x.inquiries, 0);
+                        const maxS = Math.max(1, ...list.map((x) => x.sessions));
+                        const pct = (a, b) => (b ? `${Math.round((a / b) * 1000) / 10}%` : "—");
+                        const cell = { padding: "9px 6px", borderBottom: `1px solid ${PALETTE.panelBorder}`, fontSize: 14.5, color: PALETTE.inkMuted };
+                        const head = { ...cell, fontSize: 12, color: PALETTE.inkFaint, textTransform: "uppercase", letterSpacing: 0.6, fontWeight: 600 };
+                        return (
+                          <div style={{ background: PALETTE.panel, border: `1px solid ${PALETTE.panelBorder}`, borderRadius: 14, padding: "18px 20px", marginBottom: 20 }}>
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 14 }}>
+                              <div style={{ fontSize: 13, color: PALETTE.inkFaint, letterSpacing: 1, textTransform: "uppercase", fontWeight: 600 }}>Източници на посетителите</div>
+                              <div style={{ display: "inline-flex", border: `1px solid ${PALETTE.panelBorder}`, borderRadius: 8, overflow: "hidden" }}>
+                                {[["last7", "7 дни"], ["last30", "30 дни"], ["last90", "90 дни"]].map(([k, l]) => (
+                                  <button key={k} onClick={() => setSourcesPeriod(k)} style={{
+                                    border: "none", padding: "6px 12px", fontSize: 13, cursor: "pointer",
+                                    background: sourcesPeriod === k ? PALETTE.gold : "transparent",
+                                    color: sourcesPeriod === k ? "#fff" : PALETTE.inkMuted, fontWeight: sourcesPeriod === k ? 700 : 500,
+                                  }}>{l}</button>
+                                ))}
+                              </div>
+                            </div>
+
+                            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 10, marginBottom: 14 }}>
+                              {[
+                                ["Посетители", totS, ""],
+                                ["Запитвания", totI, totS ? `конверсия ${pct(totI, totS)}` : ""],
+                                ["От платени реклами", paidS, `${pct(paidS, totS)} от посетителите`],
+                                ["Запитвания от реклами", paidI, paidS ? `конверсия ${pct(paidI, paidS)}` : ""],
+                              ].map(([l, v, sub]) => (
+                                <div key={l} style={{ background: "rgba(15,23,42,0.03)", borderRadius: 10, padding: "10px 12px" }}>
+                                  <div style={{ fontSize: 12, color: PALETTE.inkFaint }}>{l}</div>
+                                  <div style={{ fontSize: 22, fontWeight: 800, color: PALETTE.ink }}>{v}</div>
+                                  {sub && <div style={{ fontSize: 12, color: PALETTE.inkFaint }}>{sub}</div>}
+                                </div>
+                              ))}
+                            </div>
+
+                            {list.length === 0 ? <p style={{ fontSize: 14, color: PALETTE.inkFaint }}>Няма данни за периода.</p> : (
+                              <div style={{ overflowX: "auto" }}>
+                                <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 520 }}>
+                                  <thead><tr>
+                                    <th style={{ ...head, textAlign: "left" }}>Канал</th>
+                                    <th style={{ ...head, textAlign: "right" }}>Посетители</th>
+                                    <th style={{ ...head, textAlign: "left", width: "28%" }}>Дял</th>
+                                    <th style={{ ...head, textAlign: "right" }}>Запитвания</th>
+                                    <th style={{ ...head, textAlign: "right" }}>Конверсия</th>
+                                  </tr></thead>
+                                  <tbody>
+                                    {list.map((x) => (
+                                      <tr key={x.channel}>
+                                        <td style={cell}>
+                                          <span style={{ color: PALETTE.ink, fontWeight: 600 }}>{x.channel}</span>
+                                          {x.paid && <span style={{ marginLeft: 8, fontSize: 11, fontWeight: 700, color: "#fff", background: PALETTE.oceanBright, borderRadius: 6, padding: "2px 6px" }}>РЕКЛАМА</span>}
+                                        </td>
+                                        <td style={{ ...cell, textAlign: "right", color: PALETTE.goldText, fontWeight: 700 }}>{x.sessions}</td>
+                                        <td style={cell}>
+                                          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                            <div style={{ flex: 1, height: 8, background: "rgba(15,23,42,0.06)", borderRadius: 4 }}>
+                                              <div style={{ width: `${(x.sessions / maxS) * 100}%`, height: "100%", borderRadius: 4, background: x.paid ? PALETTE.oceanBright : PALETTE.goldBright }} />
+                                            </div>
+                                            <span style={{ fontSize: 12, color: PALETTE.inkFaint, width: 42, textAlign: "right" }}>{pct(x.sessions, totS)}</span>
+                                          </div>
+                                        </td>
+                                        <td style={{ ...cell, textAlign: "right", fontWeight: 700, color: x.inquiries ? PALETTE.ink : PALETTE.inkFaint }}>{x.inquiries}</td>
+                                        <td style={{ ...cell, textAlign: "right" }}>{x.sessions ? pct(x.inquiries, x.sessions) : "—"}</td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              </div>
+                            )}
+
+                            {visitStats.campaigns?.length > 0 && (
+                              <div style={{ marginTop: 16 }}>
+                                <div style={{ fontSize: 12, color: PALETTE.inkFaint, textTransform: "uppercase", letterSpacing: 0.6, fontWeight: 600, marginBottom: 6 }}>Кампании (30 дни)</div>
+                                {visitStats.campaigns.map((c) => (
+                                  <div key={c.channel + c.campaign} style={{ display: "flex", justifyContent: "space-between", fontSize: 14, color: PALETTE.inkMuted, padding: "5px 0", borderBottom: `1px solid ${PALETTE.panelBorder}` }}>
+                                    <span>{c.campaign} <span style={{ color: PALETTE.inkFaint }}>· {c.channel}</span></span>
+                                    <span style={{ color: PALETTE.goldText, fontWeight: 700 }}>{c.sessions}</span>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+
+                            <p style={{ fontSize: 12, color: PALETTE.inkFaint, marginTop: 12, marginBottom: 0, lineHeight: 1.5 }}>
+                              Броят се посетители (сесии), приели аналитичните бисквитки. Каналът е по първото отваряне на сайта в сесията.
+                              Платените реклами във Facebook и Instagram се разпознават само ако в Meta рекламата има UTM параметри — иначе се броят като Facebook / Instagram.
+                            </p>
+                          </div>
+                        );
+                      })()}
+
                       <div style={{ background: PALETTE.panel, border: `1px solid ${PALETTE.panelBorder}`, borderRadius: 14, padding: "18px 20px", marginBottom: 20 }}>
                         <div style={{ fontSize: 13, color: PALETTE.inkFaint, marginBottom: 14, letterSpacing: 1, textTransform: "uppercase", fontWeight: 600 }}>Прегледи по дни (последните 30)</div>
                         <div style={{ display: "flex", alignItems: "flex-end", gap: 2, height: 90 }}>
@@ -5587,7 +5685,7 @@ export default function BezAgenciaLuxuryApp() {
                         </div>
 
                         <div style={{ background: PALETTE.panel, border: `1px solid ${PALETTE.panelBorder}`, borderRadius: 14, padding: "16px 18px" }}>
-                          <div style={{ fontSize: 13, color: PALETTE.inkFaint, marginBottom: 12, letterSpacing: 1, textTransform: "uppercase", fontWeight: 600 }}>Откъде идват посетителите</div>
+                          <div style={{ fontSize: 13, color: PALETTE.inkFaint, marginBottom: 12, letterSpacing: 1, textTransform: "uppercase", fontWeight: 600 }}>Сайтове-източници (подробно)</div>
                           {visitStats.topReferrers.length === 0 && <p style={{ fontSize: 14, color: PALETTE.inkFaint }}>Няма данни все още.</p>}
                           {visitStats.topReferrers.map(([ref, count]) => (
                             <div key={ref} style={{ display: "flex", justifyContent: "space-between", fontSize: 14.5, color: PALETTE.inkMuted, padding: "6px 0", borderBottom: `1px solid ${PALETTE.panelBorder}` }}>

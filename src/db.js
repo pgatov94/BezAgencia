@@ -20,7 +20,34 @@ function parseKey(key) {
 const NOT_CONFIGURED_MSG =
   "Supabase не е свързан — провери дали си сложил истинските SUPABASE_URL и SUPABASE_ANON_KEY в src/supabaseClient.js (виж README.md, Стъпка 1 и 2).";
 
+// Източник на посещението: записваме веднъж на сесия, още при отварянето на сайта
+// (преди приложението да изчисти параметрите от адреса). Само параметри на
+// кампании и откъде идва посетителят — без лични данни.
+function captureLanding() {
+  try {
+    if (typeof window === "undefined" || sessionStorage.getItem("ba_src") !== null) return;
+    const p = new URLSearchParams(window.location.search);
+    const parts = [];
+    for (const k of ["utm_source", "utm_medium", "utm_campaign"]) {
+      const v = p.get(k);
+      if (v) parts.push(`${k}=${encodeURIComponent(v.slice(0, 80))}`);
+    }
+    for (const k of ["gclid", "gbraid", "wbraid", "fbclid", "ttclid"]) if (p.get(k)) parts.push(k);
+    if (p.get("offer") || p.get("status") || p.get("review")) parts.push("email");
+    sessionStorage.setItem("ba_src", parts.join("&"));
+    sessionStorage.setItem("ba_ref", (document.referrer || "").slice(0, 300));
+  } catch { /* sessionStorage недостъпен */ }
+}
+captureLanding();
+
 export const db = {
+  // Откъде е дошъл посетителят в тази сесия (за Анализи и за запитването)
+  landing() {
+    try {
+      return { src: sessionStorage.getItem("ba_src") || "", ref: sessionStorage.getItem("ba_ref") || "" };
+    } catch { return { src: "", ref: "" }; }
+  },
+
   async set(key, value) {
     if (!isSupabaseConfigured) {
       console.error(NOT_CONFIGURED_MSG);
@@ -158,7 +185,10 @@ export const db = {
       }
     } catch { /* sessionStorage недостъпен — продължаваме без session_id */ }
     try {
-      await supabase.from("site_visits").insert({ path, referrer: referrer || null, device, session_id: sessionId });
+      const l = db.landing();
+      await supabase.from("site_visits").insert({
+        path, referrer: l.ref || referrer || null, device, session_id: sessionId, source: l.src || null,
+      });
     } catch { /* никога не чупим сайта заради проследяването */ }
     return null;
   },

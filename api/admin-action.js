@@ -147,7 +147,7 @@ export default async function handler(req, res) {
       const since90 = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString();
       const { data: rows, error: visitsErr } = await supabaseAdmin
         .from("site_visits")
-        .select("created_at, path, referrer, device, session_id")
+        .select("created_at, path, referrer, device, session_id, source")
         .gte("created_at", since90);
       if (visitsErr) { res.status(500).json({ error: visitsErr.message }); return; }
 
@@ -193,8 +193,47 @@ export default async function handler(req, res) {
         else deviceCounts.desktop++;
       }
 
+      // ── Източници: по сесии (първото посещение на сесията) + запитвания ──
+      const firstBySession = {};
+      for (const r of all) {
+        const k = r.session_id || `row-${r.created_at}-${Math.random()}`;
+        const t = new Date(r.created_at).getTime();
+        if (!firstBySession[k] || t < firstBySession[k].t) firstBySession[k] = { t, src: r.source, ref: r.referrer };
+      }
+      const sessions = Object.values(firstBySession).map((x) => ({ t: x.t, ...classifySource(x.src, x.ref) }));
+
+      let inquiries = [];
+      try {
+        const { data: inqRows } = await supabaseAdmin.from("inquiries").select("data, updated_at");
+        inquiries = (inqRows || []).map((r) => {
+          const d = r.data || {};
+          const t = d.createdAt || new Date(r.updated_at).getTime();
+          const c = d.source ? classifySource(d.source.src, d.source.ref) : { channel: "Неизвестен (без съгласие / преди проследяването)", paid: false, campaign: "" };
+          return { t, ...c };
+        });
+      } catch { /* запитванията не са критични за графиката */ }
+
+      const sourcesFor = (days) => {
+        const from = now - days * DAY;
+        const m = {};
+        const get = (c) => (m[c.channel] = m[c.channel] || { channel: c.channel, paid: c.paid, sessions: 0, inquiries: 0 });
+        for (const x of sessions) if (x.t >= from) get(x).sessions++;
+        for (const x of inquiries) if (x.t >= from) get(x).inquiries++;
+        return Object.values(m).sort((a, b) => b.sessions - a.sessions || b.inquiries - a.inquiries);
+      };
+      const campaignCounts = {};
+      for (const x of sessions) {
+        if (x.t < now - 30 * DAY || !x.campaign) continue;
+        const k = `${x.channel}|${x.campaign}`;
+        campaignCounts[k] = (campaignCounts[k] || 0) + 1;
+      }
+      const campaigns = Object.entries(campaignCounts).sort((a, b) => b[1] - a[1]).slice(0, 10)
+        .map(([k, n]) => { const [channel, campaign] = k.split("|"); return { channel, campaign, sessions: n }; });
+
       res.status(200).json({
         ok: true,
+        sources: { last7: sourcesFor(7), last30: sourcesFor(30), last90: sourcesFor(90) },
+        campaigns,
         totalViews: { today: within(DAY).length, last7: within(7 * DAY).length, last30: within(30 * DAY).length, last90: all.length },
         uniqueVisitors: { today: countUnique(within(DAY)), last7: countUnique(within(7 * DAY)), last30: countUnique(within(30 * DAY)), last90: countUnique(all) },
         byDay,
@@ -209,4 +248,37 @@ export default async function handler(req, res) {
   } catch (e) {
     res.status(500).json({ error: e.message || "Неизвестна грешка." });
   }
+}
+
+// Разпределя посещение по канал: първо по параметрите на кампанията (utm, gclid…),
+// после по сайта, от който е дошъл посетителят.
+function classifySource(src, ref) {
+  const q = new URLSearchParams(src || "");
+  const s = (q.get("utm_source") || "").toLowerCase();
+  const m = (q.get("utm_medium") || "").toLowerCase();
+  const campaign = q.get("utm_campaign") || "";
+  const paidMedium = /cpc|ppc|paid|^ads?$|cpm|sponsored|social_paid/.test(m);
+  const out = (channel, paid) => ({ channel, paid, campaign });
+
+  if (q.has("gclid") || q.has("gbraid") || q.has("wbraid") || (s === "google" && paidMedium)) return out("Google реклама", true);
+  if (/^(fb|facebook|msg|messenger|an)$/.test(s)) return paidMedium ? out("Facebook реклама", true) : out("Facebook", false);
+  if (/^(ig|instagram)$/.test(s)) return paidMedium ? out("Instagram реклама", true) : out("Instagram", false);
+  if (s === "tiktok" || q.has("ttclid")) return (paidMedium || q.has("ttclid")) ? out("TikTok реклама", true) : out("TikTok", false);
+  if (m === "email" || s === "newsletter" || q.has("email")) return out("Имейл", false);
+  if (s) return paidMedium ? out(`${s} (реклама)`, true) : out(s, false);
+
+  let host = "";
+  try { host = new URL(ref).hostname.replace(/^www\./, "").toLowerCase(); } catch { host = String(ref || "").toLowerCase(); }
+  if (/instagram/.test(host)) return out("Instagram", false);
+  if (/facebook|fb\.me|messenger/.test(host)) return out("Facebook", false);
+  if (q.has("fbclid")) return out("Facebook / Instagram", false);
+  if (!host || /bezagencia\.com|stripe\.com/.test(host)) return out("Директно", false);
+  if (/android\.gm|mail\.|outlook|abv\.bg|gmail/.test(host)) return out("Имейл", false);
+  if (/(^|\.)google\.|googlequicksearchbox/.test(host)) return out("Google търсене", false);
+  if (/bing\.|yahoo\.|duckduckgo|yandex|ecosia|search\.brave/.test(host)) return out("Други търсачки", false);
+  if (/tiktok/.test(host)) return out("TikTok", false);
+  if (/linkedin/.test(host)) return out("LinkedIn", false);
+  if (/teams|microsoft/.test(host)) return out("Microsoft Teams", false);
+  if (/viber|whatsapp/.test(host)) return out("Viber / WhatsApp", false);
+  return out("Други сайтове", false);
 }
