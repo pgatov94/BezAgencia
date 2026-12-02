@@ -1342,6 +1342,22 @@ function clearTrackingCookies() {
   } catch { /* */ }
 }
 
+// Разбираеми имена на екраните на сайта за Анализи
+const PAGE_LABELS = {
+  home: "Начална страница",
+  wizard: "Форма за запитване",
+  deals: "Светкавични оферти",
+  offerView: "Оферта, отворена от клиента",
+  dashboard: "Проследяване на запитване",
+  reviews: "Отзиви",
+};
+const pageLabel = (path) => {
+  if (!path) return "Неизвестна";
+  const [pg, modal] = String(path).split("#");
+  if (modal) return `${PAGE_LABELS[modal] || modal} (прозорец)`;
+  return PAGE_LABELS[pg] || pg;
+};
+
 function LegalLink({ href, children, color }) {
   return <a href={href} target="_blank" rel="noopener noreferrer" style={{ color: color || PALETTE.goldText, fontWeight: 600 }}>{children}</a>;
 }
@@ -5674,11 +5690,11 @@ export default function BezAgenciaLuxuryApp() {
 
                       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 16, marginBottom: 20 }}>
                         <div style={{ background: PALETTE.panel, border: `1px solid ${PALETTE.panelBorder}`, borderRadius: 14, padding: "16px 18px" }}>
-                          <div style={{ fontSize: 13, color: PALETTE.inkFaint, marginBottom: 12, letterSpacing: 1, textTransform: "uppercase", fontWeight: 600 }}>Най-разглеждани страници</div>
+                          <div style={{ fontSize: 13, color: PALETTE.inkFaint, marginBottom: 12, letterSpacing: 1, textTransform: "uppercase", fontWeight: 600 }}>Най-разглеждани страници (90 дни)</div>
                           {visitStats.topPages.length === 0 && <p style={{ fontSize: 14, color: PALETTE.inkFaint }}>Няма данни все още.</p>}
                           {visitStats.topPages.map(([path, count]) => (
                             <div key={path} style={{ display: "flex", justifyContent: "space-between", fontSize: 14.5, color: PALETTE.inkMuted, padding: "6px 0", borderBottom: `1px solid ${PALETTE.panelBorder}` }}>
-                              <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginRight: 8 }}>{path}</span>
+                              <span title={path} style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", marginRight: 8 }}>{pageLabel(path)}</span>
                               <span style={{ color: PALETTE.goldText, fontWeight: 700, flexShrink: 0 }}>{count}</span>
                             </div>
                           ))}
