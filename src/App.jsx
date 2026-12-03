@@ -20,7 +20,7 @@ const FONT_IMPORT = `@import url('https://fonts.googleapis.com/css2?family=Manro
    като единствен силен акцент, стъклени (glass) панели, бавни премиум
    преходи. Всичко друго е нарочно тихо, за да свети златото.
    ───────────────────────────────────────────────────────────────────── */
-// На телефон плаващите бутони показват текст само най-горе и при скрол нагоре;
+// Плаващите бутони показват текст само най-горе и при скрол нагоре;
 // при скрол надолу се свиват до кръгче, за да не закриват съдържание.
 function useCompactOnScroll() {
   const [compact, setCompact] = useState(false);
@@ -28,15 +28,13 @@ function useCompactOnScroll() {
     let lastY = window.scrollY;
     const onScroll = () => {
       const y = window.scrollY;
-      const small = window.innerWidth < 640;
-      if (!small || y < 150) setCompact(false);
+      if (y < 150) setCompact(false);
       else if (y > lastY + 6) setCompact(true);
       else if (y < lastY - 6) setCompact(false);
       lastY = y;
     };
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    return () => { window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", onScroll); };
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
   return compact;
 }
