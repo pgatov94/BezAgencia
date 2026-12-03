@@ -1593,19 +1593,19 @@ export default function BezAgenciaLuxuryApp() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [adults, setAdults] = useState(2);
+  const [adults, setAdults] = useState("");
   const [childrenCount, setChildrenCount] = useState(0);
   const [childrenAges, setChildrenAges] = useState([]);
   const [budgetPerPerson, setBudgetPerPerson] = useState("");
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [approxDates, setApproxDates] = useState(false);
-  const [findLowestPrice, setFindLowestPrice] = useState(true);
+  const [findLowestPrice, setFindLowestPrice] = useState(false);
   const [lowestPriceMonth, setLowestPriceMonth] = useState("");
   const [flexNights, setFlexNights] = useState("");
   const [visitPurpose, setVisitPurpose] = useState("");
   const [vacationType, setVacationType] = useState("");
-  const [accommodationTypes, setAccommodationTypes] = useState(["Нямам претенции"]);
+  const [accommodationTypes, setAccommodationTypes] = useState([]);
   const [comment, setComment] = useState("");
 
   const [inquiryId, setInquiryId] = useState(null);
@@ -1778,7 +1778,7 @@ export default function BezAgenciaLuxuryApp() {
       .sort((a, b) => b.cities.length - a.cities.length || a.name.localeCompare(b.name, "bg"));
   }, [departure]);
 
-  const handleAdultsChange = (val) => setAdults(Math.max(1, parseInt(val || "1", 10) || 1));
+  const handleAdultsChange = (val) => { const n = parseInt(String(val).replace(/[^0-9]/g, ""), 10); setAdults(Number.isFinite(n) && n > 0 ? Math.min(n, 50) : ""); };
   const handleChildrenCountChange = (val) => {
     const n = Math.max(0, parseInt(val || "0", 10) || 0);
     setChildrenCount(n);
@@ -1799,10 +1799,10 @@ export default function BezAgenciaLuxuryApp() {
     setStep(1);
     setDeparture(null); setCountry(null); setCity(null);
     setName(""); setEmail(""); setPhone("");
-    setAdults(2); setChildrenCount(0); setChildrenAges([]);
+    setAdults(""); setChildrenCount(0); setChildrenAges([]);
     setBudgetPerPerson(""); setDateFrom(""); setDateTo(""); setApproxDates(false);
-    setFindLowestPrice(true); setLowestPriceMonth(""); setFlexNights("");
-    setVisitPurpose(""); setVacationType(""); setAccommodationTypes(["Нямам претенции"]);
+    setFindLowestPrice(false); setLowestPriceMonth(""); setFlexNights("");
+    setVisitPurpose(""); setVacationType(""); setAccommodationTypes([]);
     setComment(""); setInquiryId(null); setSendStatus("idle"); setShowValidationErrors(false); setEditingInquiryId(null); setFromDealTitle(null);
   };
 
@@ -1920,7 +1920,7 @@ export default function BezAgenciaLuxuryApp() {
     }
     setCountry(foundCountry || { id: "custom", name: inq.country || "-", cities: [] });
     setCity(foundCity || { id: "custom", name: inq.city || "-", from: [] });
-    setAdults(inq.adults || 1);
+    setAdults(inq.adults || "");
     setChildrenCount(inq.childrenCount || 0);
     setChildrenAges(inq.childrenAges || []);
     setBudgetPerPerson(inq.budgetPerPerson || "");
@@ -1998,11 +1998,11 @@ export default function BezAgenciaLuxuryApp() {
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
   const phoneValid = /^(0\d{9}|\+?359\d{9})$/.test(phone.replace(/[\s-]/g, ""));
   const canSubmit =
-    name.trim() && emailValid && phoneValid && adults >= 1 && allChildrenAgesSet &&
+    name.trim() && emailValid && phoneValid && Number(adults) >= 1 && allChildrenAgesSet &&
     String(budgetPerPerson).trim() && Number(budgetPerPerson) > 0 && datesValid &&
     visitPurpose && vacationType && accommodationTypes.length > 0;
 
-  const totalTravelers = adults + childrenCount;
+  const totalTravelers = (Number(adults) || 0) + childrenCount;
   const todayStr = new Date().toISOString().slice(0, 10);
 
   const buildInquiryEmailHtml = (id) => {
@@ -2086,7 +2086,7 @@ export default function BezAgenciaLuxuryApp() {
           `inquiry:${id}`,
           JSON.stringify({
             name, email, phone, city: city?.name, country: country?.name, departure: departure?.name,
-            adults, childrenCount, childrenAges, budgetPerPerson,
+            adults: Number(adults) || null, childrenCount, childrenAges, budgetPerPerson,
             dateFrom, dateTo, approxDates, findLowestPrice, lowestPriceMonth,
             flexNights: findLowestPrice ? Number(flexNights) || null : null,
             visitPurpose, vacationType, accommodationTypes, comment,
@@ -4042,7 +4042,7 @@ export default function BezAgenciaLuxuryApp() {
                 )}
 
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 14 }}>
-                  <Field label="Възрастни *"><input type="number" min={1} value={adults} onChange={(e) => handleAdultsChange(e.target.value)} style={inputStyle} /></Field>
+                  <Field label="Възрастни *" error={showValidationErrors && !(Number(adults) >= 1)}><input type="number" min={1} value={adults} onChange={(e) => handleAdultsChange(e.target.value)} placeholder="напр. 2" style={inputStyle} /></Field>
                   <Field label="Деца *"><input type="number" min={0} value={childrenCount} onChange={(e) => handleChildrenCountChange(e.target.value)} style={inputStyle} /></Field>
                 </div>
 
@@ -4129,7 +4129,7 @@ export default function BezAgenciaLuxuryApp() {
                 <Field label="Тип настаняване * (можеш да избереш повече от една опция)" error={showValidationErrors && accommodationTypes.length === 0}>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: 10, background: PALETTE.panel, border: `1px solid ${PALETTE.panelBorder}`, borderRadius: 14, padding: 14 }}>
                     {ACCOMMODATION_OPTIONS.map((o) => (
-                      <LuxChip key={o} label={o} active={accommodationTypes.includes(o)} onClick={() => toggleAccommodation(o)} />
+                      <LuxChip key={o} label={o} bold={o === "Нямам претенции"} active={accommodationTypes.includes(o)} onClick={() => toggleAccommodation(o)} />
                     ))}
                   </div>
                 </Field>
@@ -6112,9 +6112,9 @@ function LuxCheckbox({ checked, onChange, disabled, children, bold }) {
   );
 }
 
-function LuxChip({ active, onClick, label }) {
+function LuxChip({ active, onClick, label, bold }) {
   return (
-    <button type="button" onClick={onClick} className={`lux-chip${active ? " active" : ""}`}>
+    <button type="button" onClick={onClick} className={`lux-chip${active ? " active" : ""}`} style={bold ? { fontWeight: 800 } : undefined}>
       <span className="chip-dot"><Check size={13} strokeWidth={3} /></span>
       {label}
     </button>
