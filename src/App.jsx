@@ -20,6 +20,27 @@ const FONT_IMPORT = `@import url('https://fonts.googleapis.com/css2?family=Manro
    като единствен силен акцент, стъклени (glass) панели, бавни премиум
    преходи. Всичко друго е нарочно тихо, за да свети златото.
    ───────────────────────────────────────────────────────────────────── */
+// На телефон плаващите бутони показват текст само най-горе и при скрол нагоре;
+// при скрол надолу се свиват до кръгче, за да не закриват съдържание.
+function useCompactOnScroll() {
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    let lastY = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      const small = window.innerWidth < 640;
+      if (!small || y < 150) setCompact(false);
+      else if (y > lastY + 6) setCompact(true);
+      else if (y < lastY - 6) setCompact(false);
+      lastY = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => { window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", onScroll); };
+  }, []);
+  return compact;
+}
+
 const PALETTE = {
   bg: "#F7F5F0",
   bgAlt: "#EFEBE0",
@@ -1032,6 +1053,7 @@ function ChatWidget() {
 
   const font = "Manrope, system-ui, sans-serif";
   const panelW = Math.min(360, typeof window !== "undefined" ? window.innerWidth - 24 : 360);
+  const chatCompact = useCompactOnScroll();
 
   return (
     <>
@@ -1050,11 +1072,11 @@ function ChatWidget() {
       )}
       {!open && (
         <button className="ba-chat-btn" onClick={() => { setOpen(true); setUnseen(false); }} aria-label="Чат"
-          style={{ position: "fixed", right: 16, bottom: 16, zIndex: 900, height: 58, padding: "0 22px 0 18px", borderRadius: 999, border: "none", cursor: "pointer",
+          style={{ position: "fixed", right: 16, bottom: 16, zIndex: 900, height: chatCompact ? 52 : 58, minWidth: chatCompact ? 52 : 0, padding: chatCompact ? 0 : "0 22px 0 18px", borderRadius: 999, border: "none", cursor: "pointer", transition: "padding .25s ease, height .25s ease",
             background: PALETTE.gold, color: PALETTE.ink, boxShadow: "0 8px 24px rgba(15,23,42,0.25)", display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
             fontFamily: "Manrope, system-ui, sans-serif", fontWeight: 800, fontSize: 16 }}>
           <MessageCircle size={24} />
-          <span>Пиши ни</span>
+          {!chatCompact && <span>Пиши ни</span>}
           {unseen && <span style={{ position: "absolute", top: 4, right: 4, width: 14, height: 14, borderRadius: "50%", background: PALETTE.coral, border: "2px solid #fff" }} />}
         </button>
       )}
@@ -1569,6 +1591,7 @@ export default function BezAgenciaLuxuryApp() {
   // "page" контролира горното ниво на навигация; wizard "step" е вътрешен
   // за раздела "Планирай пътуване".
   const [page, setPage] = useState("home"); // home | wizard | deals | dashboard | admin
+  const subCompact = useCompactOnScroll();
   const [step, setStep] = useState(1);
   const [showAbout, setShowAbout] = useState(false);
   const [cookieConsent, setCookieConsent] = useState(() => readConsent());
@@ -3538,13 +3561,13 @@ export default function BezAgenciaLuxuryApp() {
       {page === "home" && !modalPage && !showAbout && !showCardSecurity && newsletterStatus !== "sent" && !showSubscribe && (
         <button className="ba-sub-btn" onClick={() => setShowSubscribe(true)} aria-label="Абонирай се и вземи 10% отстъпка"
           style={{ position: "fixed", left: 16, bottom: 16, zIndex: 900, border: "none", cursor: "pointer", borderRadius: 999,
-            background: PALETTE.gold, color: PALETTE.bgDeep, padding: "0 20px 0 16px", height: 58, display: "flex", alignItems: "center", gap: 10,
+            background: PALETTE.gold, color: PALETTE.bgDeep, padding: subCompact ? 0 : "0 20px 0 16px", height: subCompact ? 52 : 58, minWidth: subCompact ? 52 : 0, justifyContent: "center", display: "flex", alignItems: "center", gap: 10, transition: "padding .25s ease, height .25s ease",
             fontFamily: "Manrope, system-ui, sans-serif", boxShadow: "0 8px 24px rgba(15,23,42,0.25)" }}>
           <Gift size={24} />
-          <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", lineHeight: 1.15 }}>
+          {!subCompact && <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", lineHeight: 1.15 }}>
             <span style={{ fontWeight: 800, fontSize: 16 }}>Вземи -10%</span>
             <span className="ba-sub-sub" style={{ fontWeight: 600, fontSize: 12.5 }}>Абонирай се</span>
-          </span>
+          </span>}
         </button>
       )}
       {page !== "admin" && showSubscribe && (
