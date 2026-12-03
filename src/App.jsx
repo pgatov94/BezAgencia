@@ -3522,7 +3522,8 @@ export default function BezAgenciaLuxuryApp() {
       {CHAT_ENABLED && page !== "admin" && <ChatWidget />}
 
       {/* ── АБОНИРАЙ СЕ: плаващ бутон отляво + прозорец с формата ── */}
-      {page !== "admin" && newsletterStatus !== "sent" && !showSubscribe && (
+      {/* Само на началната страница — скрива се при запитване, оферта, табло и т.н., за да не пречи */}
+      {page === "home" && !modalPage && !showAbout && !showCardSecurity && newsletterStatus !== "sent" && !showSubscribe && (
         <button className="ba-sub-btn" onClick={() => setShowSubscribe(true)} aria-label="Абонирай се и вземи 10% отстъпка"
           style={{ position: "fixed", left: 16, bottom: 16, zIndex: 900, border: "none", cursor: "pointer", borderRadius: 999,
             background: PALETTE.gold, color: PALETTE.bgDeep, padding: "0 20px 0 16px", height: 58, display: "flex", alignItems: "center", gap: 10,
