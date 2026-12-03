@@ -1775,6 +1775,7 @@ export default function BezAgenciaLuxuryApp() {
   const [adminSelectedInquiryPaid, setAdminSelectedInquiryPaid] = useState(false);
   const [adminSelectedInquiryStatus, setAdminSelectedInquiryStatus] = useState("none"); // none | awaiting_payment | paid
   const [adminOffersIds, setAdminOffersIds] = useState(new Set());
+  const [adminOfferViews, setAdminOfferViews] = useState({});
   const [inquiryDropdownOpen, setInquiryDropdownOpen] = useState(false);
   const [adminOfferSearchId, setAdminOfferSearchId] = useState("");
   const inquiryDropdownRef = useRef(null);
@@ -2312,6 +2313,12 @@ export default function BezAgenciaLuxuryApp() {
       const o = await db.get(`offer:${cleanId}`, true);
       if (!o?.value) { setOfferLoadStatus("notfound"); return; }
       setOfferData(JSON.parse(o.value));
+      // Известие към админа, че клиентът е отворил офертата (не броим устройствата на админа).
+      try {
+        if (!localStorage.getItem("ba_admin_device") && !localStorage.getItem("admin_remember")) {
+          fetch("/api/offer-opened", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: cleanId }) }).catch(() => {});
+        }
+      } catch { /* localStorage недостъпен */ }
       try {
         const inq = await db.get(`inquiry:${cleanId}`, true);
         setOfferInquiry(inq?.value ? JSON.parse(inq.value) : null);
@@ -2570,7 +2577,7 @@ export default function BezAgenciaLuxuryApp() {
       if (adminTab === "contacts" || adminTab === "offer") loadAdminContacts();
       if (adminTab === "subscribers") loadAdminSubscribers();
       if (adminTab === "analytics") loadVisitStats();
-      if (adminTab === "offer") { loadAdminOffersIds(); loadAdminPayments(); }
+      if (adminTab === "offer") { loadAdminOffersIds(); loadAdminPayments(); loadAdminOfferViews(); }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, modalPage, adminAuthed, adminTab]);
@@ -2604,6 +2611,7 @@ export default function BezAgenciaLuxuryApp() {
         return;
       }
       setAdminAuthed(true);
+      try { localStorage.setItem("ba_admin_device", "1"); } catch { /* */ }
       if (rememberAdmin) {
         localStorage.setItem("admin_remember", adminPasscodeInput);
       } else {
@@ -2632,7 +2640,7 @@ export default function BezAgenciaLuxuryApp() {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ passcode: remembered }),
           }).catch(() => null);
-          if (r && r.ok) { setAdminAuthed(true); setAdminPasscodeInput(remembered); }
+          if (r && r.ok) { setAdminAuthed(true); setAdminPasscodeInput(remembered); try { localStorage.setItem("ba_admin_device", "1"); } catch { /* */ } }
           else if (r && r.status === 401) localStorage.removeItem("admin_remember");
         }
       } catch { /* няма запазен вход — показваме формата за парола */ }
@@ -2913,6 +2921,17 @@ export default function BezAgenciaLuxuryApp() {
   const removeOfferImage = (index) => setAdminOfferForm((f) => {
     const photos = [...f.photos]; photos[index] = ""; return { ...f, photos };
   });
+
+  const loadAdminOfferViews = async () => {
+    try {
+      const { ok, data } = await adminActionFetch({ action: "getOfferViews" });
+      if (ok && data?.ok) setAdminOfferViews(Object.fromEntries((data.views || []).map((v) => [v.id, v])));
+    } catch { /* */ }
+  };
+  const fmtViewTime = (iso) => {
+    try { return new Date(iso).toLocaleString("bg-BG", { timeZone: "Europe/Sofia", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }); }
+    catch { return ""; }
+  };
 
   const loadAdminOffersIds = async () => {
     try {
@@ -5127,6 +5146,9 @@ export default function BezAgenciaLuxuryApp() {
                               >
                                 <span style={{ color: PALETTE.ink }}>{c.id} — {c.name} ({c.city}, {c.country})</span>
                                 <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                                  {adminOfferViews[c.id] && status === "awaiting_payment" && (
+                                    <span title="Клиентът е отворил офертата" style={{ color: PALETTE.jungle, fontSize: 13.5, fontWeight: 700, whiteSpace: "nowrap" }}>👁 {fmtViewTime(adminOfferViews[c.id].first_opened_at)}</span>
+                                  )}
                                   <span style={{ color: info.color, fontWeight: info.bold ? 800 : 700, fontSize: 15.5, whiteSpace: "nowrap" }}>{info.label}</span>
                                   <button
                                     onClick={(e) => { e.stopPropagation(); handleAdminDeleteInquiry(c.id); }}
@@ -5145,6 +5167,16 @@ export default function BezAgenciaLuxuryApp() {
                       <div style={{ gridColumn: "1 / -1", background: PALETTE.panel, border: `1px solid ${PALETTE.panelBorder}`, borderRadius: 12, padding: "14px 16px" }}>
                         <div style={{ marginBottom: adminSelectedInquiry ? 12 : 0, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                           <span style={{ fontSize: 13.5, color: PALETTE.inkFaint, letterSpacing: 1, textTransform: "uppercase", fontWeight: 600 }}>Данни от запитването</span>
+                          {adminOffersIds.has(adminOfferForm.inquiryId) && (() => {
+                            const v = adminOfferViews[adminOfferForm.inquiryId];
+                            return v ? (
+                              <span style={{ fontSize: 14, fontWeight: 700, color: PALETTE.jungle }}>
+                                👁 Отворена от клиента на {fmtViewTime(v.first_opened_at)}{v.open_count > 1 ? ` · ${v.open_count} пъти, последно ${fmtViewTime(v.last_opened_at)}` : ""}
+                              </span>
+                            ) : (
+                              <span style={{ fontSize: 14, fontWeight: 600, color: PALETTE.inkFaint }}>Офертата още не е отворена от клиента</span>
+                            );
+                          })()}
                           {adminSelectedInquiry && !adminInquiryEditing && (
                             <button onClick={() => setAdminInquiryEditing(true)} style={{
                               display: "inline-flex", alignItems: "center", gap: 6, background: "none", border: `1px solid ${PALETTE.gold}`, borderRadius: 8,

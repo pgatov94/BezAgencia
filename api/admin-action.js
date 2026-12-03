@@ -183,6 +183,13 @@ export default async function handler(req, res) {
       return;
     }
 
+    if (action === "getOfferViews") {
+      const { data, error } = await supabaseAdmin.from("offer_views").select("id, first_opened_at, last_opened_at, open_count");
+      if (error) { res.status(500).json({ error: error.message }); return; }
+      res.status(200).json({ ok: true, views: data || [] });
+      return;
+    }
+
     if (action === "getVisitStats") {
       const since90 = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString();
       const { data: rows, error: visitsErr } = await supabaseAdmin
