@@ -4,6 +4,7 @@ import { timingSafeEqual } from "node:crypto";
 import { supabaseAdmin as supabase } from "./_lib/supabaseAdmin.js";
 import { sendEmail, emailWrap } from "./_lib/email.js";
 import { tokenOk } from "./_lib/unsubscribeToken.js";
+import { offerOpenedHandler } from "./_lib/offerOpened.js";
 import { fullDocHtml, deliverSaleDoc, padDocNo } from "./_lib/saleDoc.js";
 import { buildAuditXml, buildAuditXlsx, encodeCp1251, fetchMonthRefunds, auditDeadline } from "./_lib/auditFile.js";
 
@@ -30,6 +31,8 @@ export default async function handler(req, res) {
   const b = req.body && typeof req.body === "object" ? req.body : {};
   const action = b.action;
   // Правни действия (отметки при поръчка, съгласие за бюлетин, отказ от договор)
+  // Клиентът отвори офертата си → час в админа + имейл известие
+  if (action === "offerOpened") return offerOpenedHandler(req, res, b);
   if (["recordConsent", "newsletterConsent", "withdraw", "videoRequest", "videoStatus"].includes(action)) return legalHandler(req, res, b);
 
   try {

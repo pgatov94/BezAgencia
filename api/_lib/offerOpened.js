@@ -1,17 +1,16 @@
-// Vercel Serverless Function — отбелязва, че клиентът е отворил офертата си
+// Извиква се от api/chat.js (action "offerOpened") — отбелязва, че клиентът е отворил офертата си
 // (натиснал е „Прегледай и потвърди офертата“ и страницата се е заредила).
 // При ПЪРВОТО отваряне праща известие на админа по имейл.
 // Записът е в таблица offer_views (RLS без публични правила — само сървърът).
 
-import { supabaseAdmin } from "./_lib/supabaseAdmin.js";
-import { sendEmail, emailWrap } from "./_lib/email.js";
+import { supabaseAdmin } from "./supabaseAdmin.js";
+import { sendEmail, emailWrap } from "./email.js";
 
 const NOTIFY_TO = process.env.CHAT_NOTIFY_EMAIL || "pgatov94@gmail.com";
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-export default async function handler(req, res) {
-  if (req.method !== "POST") { res.status(405).json({ error: "Method not allowed" }); return; }
-  const id = String(req.body?.id || "").trim().toUpperCase().slice(0, 60);
+export async function offerOpenedHandler(req, res, b) {
+  const id = String(b?.id || "").trim().toUpperCase().slice(0, 60);
   if (!/^[A-Z0-9-]+$/.test(id)) { res.status(400).json({ error: "bad id" }); return; }
 
   try {

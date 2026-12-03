@@ -2316,7 +2316,7 @@ export default function BezAgenciaLuxuryApp() {
       // Известие към админа, че клиентът е отворил офертата (не броим устройствата на админа).
       try {
         if (!localStorage.getItem("ba_admin_device") && !localStorage.getItem("admin_remember")) {
-          fetch("/api/offer-opened", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: cleanId }) }).catch(() => {});
+          fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "offerOpened", id: cleanId }) }).catch(() => {});
         }
       } catch { /* localStorage недостъпен */ }
       try {
