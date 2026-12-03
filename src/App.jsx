@@ -5146,9 +5146,11 @@ export default function BezAgenciaLuxuryApp() {
                               >
                                 <span style={{ color: PALETTE.ink }}>{c.id} — {c.name} ({c.city}, {c.country})</span>
                                 <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                                  {adminOfferViews[c.id] && status === "awaiting_payment" && (
-                                    <span title="Клиентът е отворил офертата" style={{ color: PALETTE.jungle, fontSize: 13.5, fontWeight: 700, whiteSpace: "nowrap" }}>👁 {fmtViewTime(adminOfferViews[c.id].first_opened_at)}</span>
-                                  )}
+                                  {status === "awaiting_payment" && (adminOfferViews[c.id] ? (
+                                    <span title="Клиентът е отворил офертата" style={{ color: PALETTE.jungle, fontSize: 13.5, fontWeight: 700, whiteSpace: "nowrap" }}>👁 Отворена {fmtViewTime(adminOfferViews[c.id].first_opened_at)}</span>
+                                  ) : (
+                                    <span title="Клиентът още не е отворил офертата" style={{ color: PALETTE.inkFaint, fontSize: 13.5, fontWeight: 600, whiteSpace: "nowrap" }}>Неотворена</span>
+                                  ))}
                                   <span style={{ color: info.color, fontWeight: info.bold ? 800 : 700, fontSize: 15.5, whiteSpace: "nowrap" }}>{info.label}</span>
                                   <button
                                     onClick={(e) => { e.stopPropagation(); handleAdminDeleteInquiry(c.id); }}
