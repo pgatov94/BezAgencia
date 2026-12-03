@@ -4,6 +4,19 @@ export async function sendEmail({ to, subject, html, replyTo, attachments }) {
     console.error("sendEmail: липсва RESEND_API_KEY");
     return false;
   }
+  // Текстова версия — писма само с HTML (без text) по-често отиват в СПАМ (напр. abv.bg).
+  const text = String(html || "")
+    .replace(/<style[^>]*>[\s\S]*?<\/style>/gi, "")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(p|div|tr|h[1-6])>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+
   try {
     const resp = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -17,6 +30,7 @@ export async function sendEmail({ to, subject, html, replyTo, attachments }) {
         reply_to: replyTo || undefined,
         subject,
         html,
+        text,
         attachments: attachments && attachments.length ? attachments : undefined,
       }),
     });

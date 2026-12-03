@@ -4738,6 +4738,9 @@ export default function BezAgenciaLuxuryApp() {
                     <SummaryRow label="Обща стойност" value={<span style={{ color: PALETTE.goldText, fontWeight: 700 }}>{total} €</span>} />
                   </div>
                 </div>
+                <p style={{ fontSize: 13.5, color: PALETTE.inkFaint, lineHeight: 1.55, margin: "-6px 2px 0" }}>
+                  * Цената на полета е към момента на изпращане на офертата. Авиокомпанията може да я е променила оттогава.
+                </p>
 
                 {offerData.notes && (
                   <div style={{ background: "rgba(212,175,55,0.08)", border: "1px solid rgba(212,175,55,0.35)", borderRadius: 14, padding: "16px 20px" }}>
