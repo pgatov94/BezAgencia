@@ -1759,6 +1759,7 @@ export default function BezAgenciaLuxuryApp() {
   const [editingDealId, setEditingDealId] = useState(null);
 
   const [adminContacts, setAdminContacts] = useState([]);
+  const [editingContact, setEditingContact] = useState(null);
   const [adminContactsLoading, setAdminContactsLoading] = useState(false);
   const [adminSubscribers, setAdminSubscribers] = useState([]);
   const [visitStats, setVisitStats] = useState(null);
@@ -2760,6 +2761,33 @@ export default function BezAgenciaLuxuryApp() {
     } catch {}
   };
 
+  const startEditContact = (c) => setEditingContact({ id: c.id, email: c.email || "", phone: c.phone || "", status: "idle" });
+
+  const handleAdminSaveContact = async () => {
+    const ec = editingContact;
+    if (!ec) return;
+    const email = ec.email.trim();
+    const phone = ec.phone.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setEditingContact({ ...ec, status: "invalid" }); return; }
+    setEditingContact({ ...ec, status: "saving" });
+    try {
+      const { ok, data } = await adminActionFetch({ action: "updateInquiryContact", id: ec.id, email, phone });
+      if (!ok) { setEditingContact({ ...ec, status: "error", error: data?.error }); return; }
+      const contact = adminContacts.find((x) => x.id === ec.id);
+      const emailChanged = (contact?.email || "").trim().toLowerCase() !== email.toLowerCase();
+      setEditingContact(null);
+      loadAdminContacts();
+      if (emailChanged) {
+        let offer = null;
+        try { const r = await db.get(`offer:${ec.id}`, true); offer = r?.value ? JSON.parse(r.value) : null; } catch {}
+        if (offer && window.confirm(`По запитване ${ec.id} вече има изпратена оферта. Да я изпратя ли отново на ${email}?`)) {
+          await sendOfferEmailToClient(ec.id, { ...(contact || {}), email }, offer.notes);
+          alert(`Офертата е изпратена отново на ${email}.`);
+        }
+      }
+    } catch { setEditingContact({ ...ec, status: "error" }); }
+  };
+
   const handleAdminDeleteInquiry = async (id) => {
     if (!window.confirm(`Изтриване на запитване ${id} (и свързаното плащане, ако има)? Това не може да се върне.`)) return;
     try {
@@ -3011,6 +3039,25 @@ export default function BezAgenciaLuxuryApp() {
     }
   };
 
+  const sendOfferEmailToClient = async (id, inqInfo, notes) => {
+    const offerLink = `https://bezagencia.com/?offer=${encodeURIComponent(id)}`;
+    return await sendTransactionalEmail({
+          to: inqInfo.email,
+          subject: `Офертата ти е готова — запитване ${id}`,
+          html: emailWrap("Офертата е готова", `
+            <p style="margin:0 0 10px;">Здравей ${inqInfo.name || ""},</p>
+            <p style="margin:0 0 24px;">Офертата ти по запитване <strong style="color:#D4AF37;">${id}</strong> е готова за преглед — цени, дати, снимки на настаняването и начин на плащане те очакват на страницата.</p>
+            ${(notes || "").trim() ? `<div style="margin:0 0 24px;padding:14px 16px;border:1px solid #232b3d;border-radius:10px;background:rgba(212,175,55,0.06);"><div style="font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#D4AF37;font-weight:700;margin-bottom:6px;">Забележки</div><div style="font-size:15px;line-height:1.6;">${escapeHtml((notes || "").trim())}</div></div>` : ""}
+            <p style="text-align:center;margin:0 0 22px;">
+              <a href="${offerLink}" style="display:inline-block;background:#D4AF37;color:#0A0E17;font-weight:700;padding:14px 28px;border-radius:10px;text-decoration:none;font-size:15px;">Прегледай и потвърди офертата</a>
+            </p>
+            <p style="margin:0;padding-top:16px;border-top:1px solid #232b3d;color:#8E99AE;font-style:italic;">
+              Ново приключение те очаква! Пожелаваме ти леко пътуване, слънчево настроение и незабравими спомени — заслужаваш тази почивка. ✈️
+            </p>
+          `),
+        });
+  };
+
   const handleSendOffer = async () => {
     const f = adminOfferForm;
     const id = f.inquiryId.trim().toUpperCase();
@@ -3044,23 +3091,7 @@ export default function BezAgenciaLuxuryApp() {
       const total = flightPrice + hotelPrice;
       const offerLink = `https://bezagencia.com/?offer=${encodeURIComponent(id)}`;
 
-      if (inqInfo?.email) {
-        await sendTransactionalEmail({
-          to: inqInfo.email,
-          subject: `Офертата ти е готова — запитване ${id}`,
-          html: emailWrap("Офертата е готова", `
-            <p style="margin:0 0 10px;">Здравей ${inqInfo.name || ""},</p>
-            <p style="margin:0 0 24px;">Офертата ти по запитване <strong style="color:#D4AF37;">${id}</strong> е готова за преглед — цени, дати, снимки на настаняването и начин на плащане те очакват на страницата.</p>
-            ${(f.notes || "").trim() ? `<div style="margin:0 0 24px;padding:14px 16px;border:1px solid #232b3d;border-radius:10px;background:rgba(212,175,55,0.06);"><div style="font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#D4AF37;font-weight:700;margin-bottom:6px;">Забележки</div><div style="font-size:15px;line-height:1.6;">${escapeHtml((f.notes || "").trim())}</div></div>` : ""}
-            <p style="text-align:center;margin:0 0 22px;">
-              <a href="${offerLink}" style="display:inline-block;background:#D4AF37;color:#0A0E17;font-weight:700;padding:14px 28px;border-radius:10px;text-decoration:none;font-size:15px;">Прегледай и потвърди офертата</a>
-            </p>
-            <p style="margin:0;padding-top:16px;border-top:1px solid #232b3d;color:#8E99AE;font-style:italic;">
-              Ново приключение те очаква! Пожелаваме ти леко пътуване, слънчево настроение и незабравими спомени — заслужаваш тази почивка. ✈️
-            </p>
-          `),
-        });
-      }
+      if (inqInfo?.email) await sendOfferEmailToClient(id, inqInfo, f.notes);
       await sendTransactionalEmail({
         to: INQUIRY_EMAIL,
         subject: `Изпратена оферта по запитване ${id}`,
@@ -5509,12 +5540,32 @@ export default function BezAgenciaLuxuryApp() {
                           <span style={{ fontWeight: 700, fontSize: 15, color: PALETTE.ink }}>{c.name || "(без име)"}</span>
                           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                             <span style={{ fontSize: 11.5, color: PALETTE.inkFaint }}>{c.id}</span>
+                            <button onClick={() => startEditContact(c)} title="Коригирай имейл/телефон" style={{
+                              background: "none", border: `1px solid ${PALETTE.panelBorder}`, borderRadius: 6, padding: "3px 6px", cursor: "pointer", color: PALETTE.gold,
+                            }}><Edit3 size={13} /></button>
                             <button onClick={() => handleAdminDeleteInquiry(c.id)} title="Изтрий" style={{
                               background: "none", border: `1px solid ${PALETTE.panelBorder}`, borderRadius: 6, padding: "3px 6px", cursor: "pointer", color: PALETTE.coralDark,
                             }}><Trash2 size={13} /></button>
                           </div>
                         </div>
+                        {editingContact?.id === c.id ? (
+                          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 8, alignItems: "center" }}>
+                            <input type="email" value={editingContact.email} onChange={(e) => setEditingContact({ ...editingContact, email: e.target.value, status: "idle" })}
+                              placeholder="Имейл" style={{ ...inputStyle, flex: "1 1 220px", padding: "8px 10px", fontSize: 15 }} />
+                            <input type="tel" value={editingContact.phone} onChange={(e) => setEditingContact({ ...editingContact, phone: e.target.value, status: "idle" })}
+                              placeholder="Телефон" style={{ ...inputStyle, flex: "1 1 150px", padding: "8px 10px", fontSize: 15 }} />
+                            <button onClick={handleAdminSaveContact} disabled={editingContact.status === "saving"} className="lux-btn" style={{
+                              background: PALETTE.gold, color: PALETTE.bgDeep, border: "none", borderRadius: 8, padding: "8px 14px", fontWeight: 700, fontSize: 14, cursor: "pointer",
+                            }}>{editingContact.status === "saving" ? "Записвам…" : "Запази"}</button>
+                            <button onClick={() => setEditingContact(null)} style={{
+                              background: "none", border: `1px solid ${PALETTE.panelBorder}`, borderRadius: 8, padding: "8px 12px", fontSize: 14, cursor: "pointer", color: PALETTE.inkMuted,
+                            }}>Отказ</button>
+                            {editingContact.status === "invalid" && <span style={{ fontSize: 13.5, color: PALETTE.coralDark, width: "100%" }}>Невалиден имейл.</span>}
+                            {editingContact.status === "error" && <span style={{ fontSize: 13.5, color: PALETTE.coralDark, width: "100%" }}>Грешка при запис{editingContact.error ? `: ${editingContact.error}` : ""}.</span>}
+                          </div>
+                        ) : (
                         <div style={{ fontSize: 15.5, color: PALETTE.inkMuted, marginTop: 2 }}>{c.email}{c.phone && <> · <a href={`tel:${String(c.phone).replace(/[^\d+]/g, "")}`} style={{ color: PALETTE.ink, fontWeight: 600, textDecoration: "none" }}>{c.phone}</a></>} · {c.city}{c.city && c.country ? ", " : ""}{c.country}</div>
+                        )}
                       </div>
                     ))}
                     {!adminContactsLoading && adminContacts.length === 0 && <p style={{ fontSize: 15, color: PALETTE.inkMuted }}>Все още няма запитвания.</p>}

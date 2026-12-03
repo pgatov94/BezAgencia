@@ -118,6 +118,23 @@ export default async function handler(req, res) {
       return;
     }
 
+    if (action === "updateInquiryContact") {
+      const { id: rawId, email: rawEmail, phone: rawPhone } = req.body || {};
+      const id = (rawId || "").trim().toUpperCase();
+      const email = String(rawEmail || "").trim();
+      const phone = String(rawPhone || "").trim();
+      if (!id || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { res.status(400).json({ error: "Невалиден имейл." }); return; }
+      const { data: row, error: readErr } = await supabaseAdmin.from("inquiries").select("data").eq("id", id).maybeSingle();
+      if (readErr) throw readErr;
+      if (!row) { res.status(404).json({ error: "Няма такова запитване." }); return; }
+      const { error: updErr } = await supabaseAdmin.from("inquiries")
+        .update({ data: { ...(row.data || {}), email, phone }, updated_at: new Date().toISOString() })
+        .eq("id", id);
+      if (updErr) throw updErr;
+      res.status(200).json({ ok: true });
+      return;
+    }
+
     if (action === "deleteInquiry") {
       const { id: rawId } = req.body || {};
       const id = (rawId || "").trim().toUpperCase();
