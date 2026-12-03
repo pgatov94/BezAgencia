@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect, useRef } from "react";
 import { db } from "./db";
 import AdminAccounting from "./AdminAccounting";
 import AdminVideo from "./AdminVideo";
+import AdminInquiryEdit from "./AdminInquiryEdit";
 import { supabase, isSupabaseConfigured } from "./supabaseClient";
 import { SiFacebook, SiInstagram, SiTiktok, SiViber, SiWhatsapp, SiVisa, SiMastercard, SiApplepay, SiGooglepay, SiRevolut, SiStripe } from "react-icons/si";
 import {
@@ -1754,6 +1755,7 @@ export default function BezAgenciaLuxuryApp() {
   const [adminOfferSearchId, setAdminOfferSearchId] = useState("");
   const inquiryDropdownRef = useRef(null);
   const [adminSelectedInquiryLoading, setAdminSelectedInquiryLoading] = useState(false);
+  const [adminInquiryEditing, setAdminInquiryEditing] = useState(false);
 
   const [adminDealSaveStatus, setAdminDealSaveStatus] = useState("idle");
   const [editingDealId, setEditingDealId] = useState(null);
@@ -2986,6 +2988,7 @@ export default function BezAgenciaLuxuryApp() {
       return;
     }
     const contact = adminContacts.find((c) => c.id === id) || null;
+    setAdminInquiryEditing(false);
     setAdminSelectedInquiry(contact);
     setAdminSelectedInquiryStatus(getInquiryPipelineStatus(id));
 
@@ -5111,10 +5114,31 @@ export default function BezAgenciaLuxuryApp() {
 
                     {adminOfferForm.inquiryId && (
                       <div style={{ gridColumn: "1 / -1", background: PALETTE.panel, border: `1px solid ${PALETTE.panelBorder}`, borderRadius: 12, padding: "14px 16px" }}>
-                        <div style={{ marginBottom: adminSelectedInquiry ? 12 : 0 }}>
+                        <div style={{ marginBottom: adminSelectedInquiry ? 12 : 0, display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                           <span style={{ fontSize: 13.5, color: PALETTE.inkFaint, letterSpacing: 1, textTransform: "uppercase", fontWeight: 600 }}>Данни от запитването</span>
+                          {adminSelectedInquiry && !adminInquiryEditing && (
+                            <button onClick={() => setAdminInquiryEditing(true)} style={{
+                              display: "inline-flex", alignItems: "center", gap: 6, background: "none", border: `1px solid ${PALETTE.gold}`, borderRadius: 8,
+                              padding: "6px 12px", cursor: "pointer", color: PALETTE.goldText, fontWeight: 700, fontSize: 13.5, fontFamily: "Manrope, system-ui, sans-serif",
+                            }}><Edit3 size={14} /> Коригирай запитването</button>
+                          )}
                         </div>
-                        {adminSelectedInquiry ? (
+                        {adminSelectedInquiry && adminInquiryEditing ? (
+                          <AdminInquiryEdit
+                            key={adminOfferForm.inquiryId}
+                            id={adminOfferForm.inquiryId}
+                            inquiry={adminSelectedInquiry}
+                            adminActionFetch={adminActionFetch}
+                            P={PALETTE}
+                            MONTHS={MONTHS} VISIT_PURPOSES={VISIT_PURPOSES} VACATION_TYPES={VACATION_TYPES} ACCOMMODATION_OPTIONS={ACCOMMODATION_OPTIONS}
+                            onCancel={() => setAdminInquiryEditing(false)}
+                            onSaved={(updated) => {
+                              setAdminSelectedInquiry(updated);
+                              setAdminContacts((list) => list.map((x) => (x.id === updated.id ? { ...x, ...updated } : x)));
+                              setAdminInquiryEditing(false);
+                            }}
+                          />
+                        ) : adminSelectedInquiry ? (
                           <>
                             {adminSelectedInquiry.fromDealTitle && (
                               <div style={{ display: "inline-flex", alignItems: "center", gap: 6, background: "rgba(212,175,55,0.14)", border: `1px solid ${PALETTE.panelBorder}`, borderRadius: 20, padding: "5px 12px", marginBottom: 12, fontSize: 13, fontWeight: 700, color: PALETTE.goldText }}>
@@ -5122,6 +5146,8 @@ export default function BezAgenciaLuxuryApp() {
                               </div>
                             )}
                             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 10 }}>
+                              <InfoBox label="Дестинация" value={`${adminSelectedInquiry.city || "-"}${adminSelectedInquiry.country ? `, ${adminSelectedInquiry.country}` : ""}`} accent />
+                              <InfoBox label="Имейл" value={adminSelectedInquiry.email || "-"} />
                               <InfoBox label="Телефон" value={adminSelectedInquiry.phone || "-"} />
                               <InfoBox label="Летище" value={adminSelectedInquiry.departure || "-"} accent />
                               <InfoBox label="Възрастни / деца" value={`${adminSelectedInquiry.adults ?? "-"} / ${adminSelectedInquiry.childrenCount ?? 0}`} />

@@ -118,6 +118,29 @@ export default async function handler(req, res) {
       return;
     }
 
+    if (action === "updateInquiry") {
+      const { id: rawId, data: patch } = req.body || {};
+      const id = (rawId || "").trim().toUpperCase();
+      if (!id || !patch || typeof patch !== "object") { res.status(400).json({ error: "Невалидни данни." }); return; }
+      const ALLOWED = ["name", "email", "phone", "city", "country", "departure", "adults", "childrenCount", "childrenAges",
+        "budgetPerPerson", "findLowestPrice", "dateFrom", "dateTo", "approxDates", "lowestPriceMonth", "flexNights",
+        "visitPurpose", "vacationType", "accommodationTypes", "comment"];
+      const clean = {};
+      for (const k of ALLOWED) if (k in patch) clean[k] = patch[k];
+      if ("email" in clean && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(clean.email || "").trim())) {
+        res.status(400).json({ error: "Невалиден имейл." }); return;
+      }
+      const { data: row, error: readErr } = await supabaseAdmin.from("inquiries").select("data").eq("id", id).maybeSingle();
+      if (readErr) throw readErr;
+      if (!row) { res.status(404).json({ error: "Няма такова запитване." }); return; }
+      const { error: updErr } = await supabaseAdmin.from("inquiries")
+        .update({ data: { ...(row.data || {}), ...clean, adminEditedAt: Date.now() }, updated_at: new Date().toISOString() })
+        .eq("id", id);
+      if (updErr) throw updErr;
+      res.status(200).json({ ok: true });
+      return;
+    }
+
     if (action === "updateInquiryContact") {
       const { id: rawId, email: rawEmail, phone: rawPhone } = req.body || {};
       const id = (rawId || "").trim().toUpperCase();
