@@ -4432,7 +4432,6 @@ export default function BezAgenciaLuxuryApp() {
                         <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 6, color: PALETTE.ink }}>Преди да платиш</div>
                         <p style={{ fontSize: 14, color: PALETTE.inkMuted, lineHeight: 1.6, margin: "0 0 10px" }}>
                           <strong>Услуга:</strong> индивидуален маршрут за пътуване (консултантска услуга). <strong>Крайна цена:</strong> {dashPayment.amount} € — „БезАгенция“ ЕООД не е регистрирана по ЗДДС и не начислява ДДС. <strong>Срок:</strong> според Предложението, което си получил по имейл.
-                          Като потребител имаш право да се откажеш от договора в срок от 14 дни без да посочваш причина. С отметката по-долу молиш изпълнението да започне веднага — тогава губиш правото на отказ, след като получиш пълната оферта, а ако се откажеш преди това, дължиш само частта от цената за вече свършената работа (<LegalLink href={LEGAL_LINKS.terms}>Раздел X от Общите условия</LegalLink>).
                         </p>
                         <ConsentCheck checked={orderTerms && orderAdult} onChange={(c) => { setOrderTerms(c); setOrderAdult(c); }}>
                           Прочетох и приемам <LegalLink href={LEGAL_LINKS.terms}>Общите условия</LegalLink>, запознат/а съм с <LegalLink href={LEGAL_LINKS.privacy}>Политиката за поверителност</LegalLink> и потвърждавам, че съм навършил/а 18 години (или че имам право да представлявам юридическото лице или ЕТ, което поръчва).
@@ -4816,7 +4815,6 @@ export default function BezAgenciaLuxuryApp() {
                   <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 6, color: PALETTE.ink }}>Преди да платиш</div>
                   <p style={{ fontSize: 14, color: PALETTE.inkMuted, lineHeight: 1.6, margin: "0 0 10px" }}>
                     <strong>Услуга:</strong> индивидуален маршрут за пътуване (консултантска услуга). <strong>Крайна цена:</strong> {offerDiscountStatus === "applied" ? Math.round(baseCommission * (1 - offerDiscountPercent / 100)) : Math.round(baseCommission)} € — „БезАгенция“ ЕООД не е регистрирана по ЗДДС и не начислява ДДС. Сумата се плаща сега. След потвърдено плащане получаваш пълната оферта.
-                    Като потребител имаш право да се откажеш от договора в срок от 14 дни без да посочваш причина. С отметката по-долу молиш изпълнението да започне веднага — тогава губиш правото на отказ, след като получиш пълната оферта, а ако се откажеш преди това, дължиш само частта от цената за вече свършената работа (<LegalLink href={LEGAL_LINKS.terms}>Раздел X от Общите условия</LegalLink>).
                   </p>
                   <ConsentCheck checked={offTerms && offAdult} onChange={(c) => { setOffTerms(c); setOffAdult(c); }}>
                     Прочетох и приемам <LegalLink href={LEGAL_LINKS.terms}>Общите условия</LegalLink>, запознат/а съм с <LegalLink href={LEGAL_LINKS.privacy}>Политиката за поверителност</LegalLink> и потвърждавам, че съм навършил/а 18 години (или че имам право да представлявам юридическото лице или ЕТ, което поръчва).
