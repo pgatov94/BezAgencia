@@ -3,6 +3,7 @@ import { db } from "./db";
 import AdminAccounting from "./AdminAccounting";
 import AdminVideo from "./AdminVideo";
 import AdminInquiryEdit from "./AdminInquiryEdit";
+import DateRangeField from "./DateRangeField";
 import { supabase, isSupabaseConfigured } from "./supabaseClient";
 import { SiFacebook, SiInstagram, SiTiktok, SiViber, SiWhatsapp, SiVisa, SiMastercard, SiApplepay, SiGooglepay, SiRevolut, SiStripe } from "react-icons/si";
 import {
@@ -4064,18 +4065,12 @@ export default function BezAgenciaLuxuryApp() {
                     onChange={(e) => setBudgetPerPerson(e.target.value.replace(/[^0-9]/g, ""))} placeholder="напр. 1200" style={inputStyle} />
                 </Field>
 
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 14 }}>
-                  <Field label={`От дата ${findLowestPrice ? "" : "*"}`} error={showValidationErrors && !findLowestPrice && !dateFrom}>
-                    <input type="date" value={dateFrom} min={todayStr} onChange={(e) => {
-                      const v = e.target.value;
-                      setDateFrom(v);
-                      if (dateTo && v && dateTo < v) setDateTo("");
-                    }} disabled={findLowestPrice} style={{ ...inputStyle, ...(findLowestPrice ? disabledInputStyle : {}) }} />
-                  </Field>
-                  <Field label={`До дата ${findLowestPrice ? "" : "*"}`} error={showValidationErrors && !findLowestPrice && !dateTo}>
-                    <input type="date" value={dateTo} min={dateFrom || todayStr} onChange={(e) => setDateTo(e.target.value)} disabled={findLowestPrice} style={{ ...inputStyle, ...(findLowestPrice ? disabledInputStyle : {}) }} />
-                  </Field>
-                </div>
+                <Field label={`Дати на пътуването (от – до) ${findLowestPrice ? "" : "*"}`} error={showValidationErrors && !findLowestPrice && (!dateFrom || !dateTo)}>
+                  <DateRangeField from={dateFrom} to={dateTo} min={todayStr} disabled={findLowestPrice}
+                    onChange={(a, b) => { setDateFrom(a); setDateTo(b); }}
+                    placeholder="Избери дата на тръгване и връщане" startLabel="дата на тръгване" endLabel="дата на връщане"
+                    style={{ ...inputStyle, ...(findLowestPrice ? disabledInputStyle : {}) }} />
+                </Field>
                 <div style={{ marginTop: -4 }}>
                   <LuxCheckbox checked={approxDates} disabled={findLowestPrice} onChange={(e) => setApproxDates(e.target.checked)}>
                     Датите са ориентировъчни
@@ -5266,11 +5261,8 @@ export default function BezAgenciaLuxuryApp() {
 
                     <input type="number" value={adminOfferForm.flightPrice} onChange={(e) => setAdminOfferForm((f) => ({ ...f, flightPrice: e.target.value }))} placeholder="Цена на полет €" style={inputStyle} />
                     <input type="number" value={adminOfferForm.hotelPrice} onChange={(e) => setAdminOfferForm((f) => ({ ...f, hotelPrice: e.target.value }))} placeholder="Цена на нощувки €" style={inputStyle} />
-                    <Field label="Дата на полет от">
-                      <input type="date" value={adminOfferForm.flightDateFrom} onChange={(e) => setAdminOfferForm((f) => ({ ...f, flightDateFrom: e.target.value }))} style={inputStyle} />
-                    </Field>
-                    <Field label="Дата на полет до">
-                      <input type="date" value={adminOfferForm.flightDateTo} onChange={(e) => setAdminOfferForm((f) => ({ ...f, flightDateTo: e.target.value }))} style={inputStyle} />
+                    <Field label="Дати на пътуването (от – до)">
+                      <DateRangeField from={adminOfferForm.flightDateFrom} to={adminOfferForm.flightDateTo} onChange={(a, b) => setAdminOfferForm((f) => ({ ...f, flightDateFrom: a, flightDateTo: b }))} style={inputStyle} />
                     </Field>
                   </div>
 
@@ -5478,11 +5470,8 @@ export default function BezAgenciaLuxuryApp() {
                     <p style={{ fontSize: 11.5, color: PALETTE.inkFaint, margin: "0 0 14px" }}>Само за теб — клиентът никога не ги вижда на публичната страница с офертите. Полезно, за да помниш какво точно си заложил, когато отвориш офертата по-късно.</p>
 
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 10, marginBottom: 16 }}>
-                      <Field label="Дата на полет от">
-                        <input type="date" value={adminDealForm.flightDateFrom} onChange={(e) => setAdminDealForm((f) => ({ ...f, flightDateFrom: e.target.value }))} style={inputStyle} />
-                      </Field>
-                      <Field label="Дата на полет до">
-                        <input type="date" value={adminDealForm.flightDateTo} onChange={(e) => setAdminDealForm((f) => ({ ...f, flightDateTo: e.target.value }))} style={inputStyle} />
+                      <Field label="Дати на пътуването (от – до)">
+                        <DateRangeField from={adminDealForm.flightDateFrom} to={adminDealForm.flightDateTo} onChange={(a, b) => setAdminDealForm((f) => ({ ...f, flightDateFrom: a, flightDateTo: b }))} style={inputStyle} />
                       </Field>
                     </div>
 

@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import DateRangeField from "./DateRangeField";
 
 /* Админ → Запитвания: корекция на данните по запитване (след разговор по телефона).
    Записва се сървърно (/api/admin-action → updateInquiry), а клиентът вижда
@@ -90,8 +91,7 @@ export default function AdminInquiryEdit({ id, inquiry, adminActionFetch, P, MON
         </div>
       ) : (
         <div style={grid}>
-          <label style={lbl}>От дата<input type="date" style={inp} value={f.dateFrom} onChange={(e) => set("dateFrom", e.target.value)} /></label>
-          <label style={lbl}>До дата<input type="date" style={inp} value={f.dateTo} min={f.dateFrom || undefined} onChange={(e) => set("dateTo", e.target.value)} /></label>
+          <div style={lbl}>Дати (от – до)<DateRangeField from={f.dateFrom} to={f.dateTo} onChange={(a, b) => { set("dateFrom", a); set("dateTo", b); }} style={inp} /></div>
           <label style={{ ...chk, alignSelf: "end", paddingBottom: 10 }}><input type="checkbox" checked={f.approxDates} onChange={(e) => set("approxDates", e.target.checked)} /> Ориентировъчни дати</label>
         </div>
       )}
