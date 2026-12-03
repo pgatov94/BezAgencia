@@ -1050,9 +1050,11 @@ function ChatWidget() {
       )}
       {!open && (
         <button className="ba-chat-btn" onClick={() => { setOpen(true); setUnseen(false); }} aria-label="Чат"
-          style={{ position: "fixed", right: 16, bottom: 16, zIndex: 900, width: 58, height: 58, borderRadius: "50%", border: "none", cursor: "pointer",
-            background: PALETTE.gold, color: PALETTE.ink, boxShadow: "0 8px 24px rgba(15,23,42,0.25)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-          <MessageCircle size={26} />
+          style={{ position: "fixed", right: 16, bottom: 16, zIndex: 900, height: 58, padding: "0 22px 0 18px", borderRadius: 999, border: "none", cursor: "pointer",
+            background: PALETTE.gold, color: PALETTE.ink, boxShadow: "0 8px 24px rgba(15,23,42,0.25)", display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
+            fontFamily: "Manrope, system-ui, sans-serif", fontWeight: 800, fontSize: 16 }}>
+          <MessageCircle size={24} />
+          <span>Пиши ни</span>
           {unseen && <span style={{ position: "absolute", top: 4, right: 4, width: 14, height: 14, borderRadius: "50%", background: PALETTE.coral, border: "2px solid #fff" }} />}
         </button>
       )}
@@ -3445,6 +3447,15 @@ export default function BezAgenciaLuxuryApp() {
           100% { box-shadow: 0 8px 24px rgba(15,23,42,0.25), 0 0 0 0 rgba(212,175,55,0); }
         }
         .ba-sub-btn { animation: baSubPulse 3.2s ease-out infinite; }
+        @keyframes baCtaPulse {
+          0%, 55% { box-shadow: 0 0 0 0 rgba(212,175,55,0.7); transform: scale(1); }
+          62% { transform: scale(1.05); }
+          70% { transform: scale(1); }
+          100% { box-shadow: 0 0 0 20px rgba(212,175,55,0); transform: scale(1); }
+        }
+        .ba-cta-pulse { animation: baCtaPulse 3.2s ease-out infinite; }
+        .ba-cta-pulse:hover { animation: none; }
+        @media (prefers-reduced-motion: reduce) { .ba-cta-pulse { animation: none; } }
         .ba-sub-btn:hover { animation: none; transform: scale(1.04); }
         @media (prefers-reduced-motion: reduce) { .ba-sub-btn { animation: none; } }
         @media (max-width: 480px) { .ba-sub-btn { height: 52px !important; padding: 0 16px 0 12px !important; } .ba-sub-sub { display: none; } }
@@ -3669,7 +3680,7 @@ export default function BezAgenciaLuxuryApp() {
                   Избери дестинация, остави данните си и получи персонална оферта по имейл — без агенция, без тълпи, без чужд график.
                 </p>
                 <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
-                  <button onClick={() => { setPage("wizard"); resetWizard(); }} className="lux-btn" style={{
+                  <button onClick={() => { setPage("wizard"); resetWizard(); }} className="lux-btn ba-cta-pulse" style={{
                     background: PALETTE.gold, color: PALETTE.bgDeep, border: "none", borderRadius: 12, minHeight: 52,
                     padding: "16px 30px", fontFamily: "Manrope, system-ui, sans-serif", fontWeight: 800, fontSize: 16, cursor: "pointer",
                     display: "inline-flex", alignItems: "center", gap: 8,
@@ -3834,7 +3845,7 @@ export default function BezAgenciaLuxuryApp() {
                     : `Нямаме светкавична оферта${dealsFilterDeparture ? ` с полет от ${dealsFilterDeparture}` : ""}${dealsQuery.trim() ? ` до „${dealsQuery.trim()}"` : ""}.`}
                 </p>
                 <p style={{ fontSize: 15, color: PALETTE.inkMuted, margin: "0 0 20px" }}>Изпрати запитване и ще ти подготвим персонална оферта до 24 часа.</p>
-                <button onClick={startInquiryFromSearch} className="lux-btn" style={{
+                <button onClick={startInquiryFromSearch} className="lux-btn ba-cta-pulse" style={{
                   background: PALETTE.gold, color: PALETTE.bgDeep, border: "none", borderRadius: 12, minHeight: 50, padding: "0 30px",
                   fontFamily: "Manrope, system-ui, sans-serif", fontWeight: 800, fontSize: 16, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 8,
                 }}>
@@ -6072,7 +6083,7 @@ function AboutModal({ onClose, onStart, onShowDemo }) {
         </div>
 
         <div style={{ display: "flex", gap: 28, flexWrap: "wrap" }}>
-          <button onClick={onStart} className="lux-btn" style={{
+          <button onClick={onStart} className="lux-btn ba-cta-pulse" style={{
             background: `linear-gradient(135deg, ${PALETTE.goldBright}, ${PALETTE.gold})`, color: PALETTE.bgDeep, border: "none", borderRadius: 12, padding: "15px 30px",
             fontFamily: "Manrope, system-ui, sans-serif", fontWeight: 700, fontSize: 15, cursor: "pointer", display: "inline-flex", alignItems: "center", gap: 8,
           }}>
