@@ -1601,6 +1601,7 @@ export default function BezAgenciaLuxuryApp() {
   const [approxDates, setApproxDates] = useState(false);
   const [findLowestPrice, setFindLowestPrice] = useState(true);
   const [lowestPriceMonth, setLowestPriceMonth] = useState("");
+  const [flexNights, setFlexNights] = useState("");
   const [visitPurpose, setVisitPurpose] = useState("");
   const [vacationType, setVacationType] = useState("");
   const [accommodationTypes, setAccommodationTypes] = useState(["Нямам претенции"]);
@@ -1797,7 +1798,7 @@ export default function BezAgenciaLuxuryApp() {
     setName(""); setEmail(""); setPhone("");
     setAdults(2); setChildrenCount(0); setChildrenAges([]);
     setBudgetPerPerson(""); setDateFrom(""); setDateTo(""); setApproxDates(false);
-    setFindLowestPrice(true); setLowestPriceMonth("");
+    setFindLowestPrice(true); setLowestPriceMonth(""); setFlexNights("");
     setVisitPurpose(""); setVacationType(""); setAccommodationTypes(["Нямам претенции"]);
     setComment(""); setInquiryId(null); setSendStatus("idle"); setShowValidationErrors(false); setEditingInquiryId(null); setFromDealTitle(null);
   };
@@ -1924,6 +1925,7 @@ export default function BezAgenciaLuxuryApp() {
     setApproxDates(!!inq.approxDates);
     setFindLowestPrice(!!inq.findLowestPrice);
     setLowestPriceMonth(inq.lowestPriceMonth || "");
+    setFlexNights(inq.flexNights ? String(inq.flexNights) : "");
     setVisitPurpose(inq.visitPurpose || "");
     setVacationType(inq.vacationType || "");
     setAccommodationTypes(inq.accommodationTypes || []);
@@ -1988,7 +1990,8 @@ export default function BezAgenciaLuxuryApp() {
   };
 
   const allChildrenAgesSet = childrenCount === 0 || (childrenAges.length === childrenCount && childrenAges.every((a) => a !== ""));
-  const datesValid = findLowestPrice ? !!lowestPriceMonth : !!(dateFrom && dateTo);
+  const flexNightsValid = Number(flexNights) >= 1 && Number(flexNights) <= 60;
+  const datesValid = findLowestPrice ? !!(lowestPriceMonth && flexNightsValid) : !!(dateFrom && dateTo);
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
   const phoneValid = /^(0\d{9}|\+?359\d{9})$/.test(phone.replace(/[\s-]/g, ""));
   const canSubmit =
@@ -2009,7 +2012,7 @@ export default function BezAgenciaLuxuryApp() {
       childrenCount > 0 ? ["Деца", `${childrenCount} (${childrenAges.join(", ")})`] : null,
       ["Общ бюджет", `${budgetPerPerson} €`],
       ["Период", findLowestPrice
-        ? `Гъвкав — най-изгодна цена през ${lowestPriceMonth || "-"}`
+        ? `Гъвкав — най-изгодна цена през ${lowestPriceMonth || "-"}, ${flexNights || "-"} нощувки`
         : `${dateFrom || "-"} – ${dateTo || "-"}${approxDates ? " (ориентировъчни)" : ""}`],
     ];
     const prefRows = [
@@ -2082,6 +2085,7 @@ export default function BezAgenciaLuxuryApp() {
             name, email, phone, city: city?.name, country: country?.name, departure: departure?.name,
             adults, childrenCount, childrenAges, budgetPerPerson,
             dateFrom, dateTo, approxDates, findLowestPrice, lowestPriceMonth,
+            flexNights: findLowestPrice ? Number(flexNights) || null : null,
             visitPurpose, vacationType, accommodationTypes, comment,
             fromDealTitle: fromDealTitle || null,
             source: cookieConsent?.analytics ? db.landing() : null,
@@ -4049,7 +4053,7 @@ export default function BezAgenciaLuxuryApp() {
                     checked={findLowestPrice}
                     onChange={(e) => {
                       const checked = e.target.checked; setFindLowestPrice(checked);
-                      if (checked) { setDateFrom(""); setDateTo(""); setApproxDates(false); } else setLowestPriceMonth("");
+                      if (checked) { setDateFrom(""); setDateTo(""); setApproxDates(false); } else { setLowestPriceMonth(""); setFlexNights(""); }
                     }}
                   >
                     Избери ми най-изгодната цена през месец:
@@ -4062,6 +4066,14 @@ export default function BezAgenciaLuxuryApp() {
                       <option value="" disabled>Избери месец</option>
                       {MONTHS.map((m) => <option key={m} value={m}>{m}</option>)}
                     </select>
+                  </Field>
+                )}
+
+                {findLowestPrice && lowestPriceMonth && (
+                  <Field label="Брой нощувки *" error={showValidationErrors && !flexNightsValid}>
+                    <input type="text" inputMode="numeric" pattern="[0-9]*" value={flexNights}
+                      onChange={(e) => setFlexNights(e.target.value.replace(/[^0-9]/g, "").slice(0, 2))}
+                      placeholder="напр. 7" style={inputStyle} />
                   </Field>
                 )}
 
@@ -4125,7 +4137,7 @@ export default function BezAgenciaLuxuryApp() {
                   <SummaryRow label="Възрастни" value={adults} />
                   {childrenCount > 0 && <SummaryRow label="Деца" value={`${childrenCount} (${childrenAges.join(", ")})`} />}
                   <SummaryRow label="Общ бюджет" value={`${budgetPerPerson} €`} />
-                  <SummaryRow label="Период" value={findLowestPrice ? `Гъвкав — най-изгодна цена през ${lowestPriceMonth || "-"}` : `${dateFrom || "-"} – ${dateTo || "-"}${approxDates ? " (ориентировъчни)" : ""}`} />
+                  <SummaryRow label="Период" value={findLowestPrice ? `Гъвкав — най-изгодна цена през ${lowestPriceMonth || "-"}, ${flexNights || "-"} нощувки` : `${dateFrom || "-"} – ${dateTo || "-"}${approxDates ? " (ориентировъчни)" : ""}`} />
                 </div>
 
                 <div style={{ background: PALETTE.panel, border: `1px solid ${PALETTE.panelBorder}`, borderRadius: 14, padding: "18px 20px", display: "flex", flexDirection: "column", gap: 8 }}>
@@ -5083,7 +5095,7 @@ export default function BezAgenciaLuxuryApp() {
                               <InfoBox label="Летище" value={adminSelectedInquiry.departure || "-"} accent />
                               <InfoBox label="Възрастни / деца" value={`${adminSelectedInquiry.adults ?? "-"} / ${adminSelectedInquiry.childrenCount ?? 0}`} />
                               <InfoBox label="Бюджет" value={adminSelectedInquiry.budgetPerPerson ? `${adminSelectedInquiry.budgetPerPerson} €` : "-"} accent />
-                              <InfoBox label="Период" value={adminSelectedInquiry.findLowestPrice ? `Гъвкав — ${adminSelectedInquiry.lowestPriceMonth || "-"}` : `${adminSelectedInquiry.dateFrom || "-"} – ${adminSelectedInquiry.dateTo || "-"}`} />
+                              <InfoBox label="Период" value={adminSelectedInquiry.findLowestPrice ? `Гъвкав — ${adminSelectedInquiry.lowestPriceMonth || "-"}${adminSelectedInquiry.flexNights ? `, ${adminSelectedInquiry.flexNights} нощувки` : ""}` : `${adminSelectedInquiry.dateFrom || "-"} – ${adminSelectedInquiry.dateTo || "-"}`} />
                               <InfoBox label="Цел" value={adminSelectedInquiry.visitPurpose || "-"} />
                               <InfoBox label="Тип почивка" value={adminSelectedInquiry.vacationType || "-"} accent />
                               <InfoBox label="Настаняване" value={adminSelectedInquiry.accommodationTypes?.length ? adminSelectedInquiry.accommodationTypes.join(", ") : "-"} />
