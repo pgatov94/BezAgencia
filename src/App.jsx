@@ -176,6 +176,11 @@ function isDealExpired(d) {
 }
 const dealTotal = (d) => Number(d.totalPrice ?? ((Number(d.flightPrice) || 0) + (Number(d.hotelPrice) || 0))) || 0;
 
+// Светкавичните оферти (полет + настаняване на обща цена) са изключени от
+// публичния сайт, за да не се явяват пакетни пътувания по Закона за туризма.
+// Админ табът „Оферти“ остава. За връщане: SHOW_DEALS = true.
+const SHOW_DEALS = false;
+
 const DEAL_TAGS = {
   flash: { label: "Светкавична оферта", color: "#E2694A" },
   lastminute: { label: "Последна минута", color: "#2E6F95" },
@@ -2249,7 +2254,7 @@ export default function BezAgenciaLuxuryApp() {
 
     if (dealsParam) {
       window.history.replaceState({}, "", urlKeepingAdParams());
-      goToOffers();
+      if (SHOW_DEALS) goToOffers();
       return;
     }
 
@@ -3775,6 +3780,7 @@ export default function BezAgenciaLuxuryApp() {
             </div>
           </section>
 
+          {SHOW_DEALS && (
           <section id="offers" style={{ maxWidth: 1240, margin: "0 auto", padding: "64px 32px 24px", scrollMarginTop: 16 }}>
             <div style={{ marginBottom: 22 }}>
               <div style={{ display: "inline-flex", alignItems: "center", gap: 8, fontSize: 12.5, fontWeight: 700, letterSpacing: 2, textTransform: "uppercase", color: PALETTE.goldText, marginBottom: 10 }}>
@@ -3910,6 +3916,7 @@ export default function BezAgenciaLuxuryApp() {
               </div>
             </div>
           </section>
+          )}
 
           <section style={{ maxWidth: 1240, margin: "0 auto", padding: "64px 32px 96px" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20, flexWrap: "wrap", gap: 8 }}>
@@ -4287,7 +4294,7 @@ export default function BezAgenciaLuxuryApp() {
       )}
 
       {/* ── СТРАНИЦА: ОФЕРТИ ──────────────────────────────────────────── */}
-      {(page === "deals" || modalPage === "deals") && (() => {
+      {SHOW_DEALS && (page === "deals" || modalPage === "deals") && (() => {
         const dealsContent = (
         <>
           <div style={{ marginBottom: 28 }}>
@@ -5930,7 +5937,7 @@ export default function BezAgenciaLuxuryApp() {
               <div style={{ fontSize: 13.5, fontWeight: 700, letterSpacing: 1.5, textTransform: "uppercase", color: FOOT.gold, marginBottom: 14 }}>Полезни връзки</div>
               <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 15 }}>
                 <button onClick={goHome} className="lux-link" style={{ background: "none", border: "none", textAlign: "left", padding: 0, color: FOOT.muted, cursor: "pointer", fontSize: 15 }}>Начало</button>
-                <button onClick={goToOffers} className="lux-link" style={{ background: "none", border: "none", textAlign: "left", padding: 0, color: FOOT.muted, cursor: "pointer", fontSize: 15 }}>Оферти</button>
+                {SHOW_DEALS && <button onClick={goToOffers} className="lux-link" style={{ background: "none", border: "none", textAlign: "left", padding: 0, color: FOOT.muted, cursor: "pointer", fontSize: 15 }}>Оферти</button>}
                 <button onClick={() => { setModalPage(null); setPage("dashboard"); }} className="lux-link" style={{ background: "none", border: "none", textAlign: "left", padding: 0, color: FOOT.muted, cursor: "pointer", fontSize: 15 }}>Статус на оферта</button>
                 <button onClick={() => setShowAbout(true)} className="lux-link" style={{ background: "none", border: "none", textAlign: "left", padding: 0, color: FOOT.muted, cursor: "pointer", fontSize: 15 }}>Как работи платформата</button>
               </div>

@@ -19,6 +19,10 @@ export default async function handler(req, res) {
     }
   }
 
+  // Светкавичните оферти са изключени от сайта (Закон за туризма) —
+  // седмичният имейл „Офертите на седмицата“ е спрян. За връщане: махни този ред.
+  if (true) { res.status(200).json({ ok: true, sent: 0, note: "Седмичният имейл с оферти е спрян." }); return; }
+
   try {
     const { data: subs, error: subsErr } = await supabase.from("newsletter_subscribers").select("id");
     if (subsErr) throw subsErr;
