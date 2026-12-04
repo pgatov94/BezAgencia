@@ -4785,11 +4785,13 @@ export default function BezAgenciaLuxuryApp() {
 
                 <div style={{ background: PALETTE.panel, border: `1px solid ${PALETTE.panelBorder}`, borderRadius: 14, padding: "18px 20px", display: "flex", flexDirection: "column", gap: 8 }}>
                   <SummaryRow label="Цена на полет" value={`${offerData.flightPrice} €`} />
-                  <SummaryRow label="Дати на полет" value={`${offerData.flightDateFrom || "-"} – ${offerData.flightDateTo || "-"}`} />
+                  <SummaryRow label="Дати на полет" value={
+                    <span style={{ display: "inline-flex", flexDirection: "column", alignItems: "flex-end" }}>
+                      <span>{bgDate(offerData.flightDateFrom)}</span>
+                      <span>{bgDate(offerData.flightDateTo)}</span>
+                    </span>
+                  } />
                   <SummaryRow label="Цена на нощувки" value={`${offerData.hotelPrice} €`} />
-                  <div style={{ borderTop: `1px solid ${PALETTE.panelBorder}`, marginTop: 4, paddingTop: 8 }}>
-                    <SummaryRow label="Обща стойност" value={<span style={{ color: PALETTE.goldText, fontWeight: 700 }}>{total} €</span>} />
-                  </div>
                 </div>
                 <p style={{ fontSize: 13.5, color: PALETTE.inkFaint, lineHeight: 1.55, margin: "-6px 2px 0" }}>
                   * Цената на полета е към момента на изпращане на офертата. Авиокомпанията може да я е променила оттогава.
@@ -6302,6 +6304,12 @@ function OfferDetailsDisplay({ offer, openLightbox }) {
       )}
     </div>
   );
+}
+
+// "2027-05-08" → "08.05.2027"
+function bgDate(s) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || "");
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : (s || "-");
 }
 
 function SummaryRow({ label, value }) {
