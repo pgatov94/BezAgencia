@@ -13,35 +13,38 @@
       "schedule": "0 15 * * 5"
     }
   ],
-  "rewrites": [
+  "routes": [
     {
-      "source": "/admin",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/obshti-uslovia",
-      "destination": "/obshti-uslovia.html"
-    },
-    {
-      "source": "/politika-poveritelnost",
-      "destination": "/politika-poveritelnost.html"
-    },
-    {
-      "source": "/politika-biskvitki",
-      "destination": "/politika-biskvitki.html"
-    }
-  ],
-  "redirects": [
-    {
-      "source": "/:path((?!skoro\\.html|api/|logo\\.png|favicon\\.png).*)",
+      "src": "^/(?!api/|logo\\.png$|favicon\\.png$).*",
       "has": [
         {
           "type": "host",
           "value": "^((www\\.)?bezagencia\\.com|bez-agencia\\.vercel\\.app|bez-agencia-bez-agencia\\.vercel\\.app)$"
         }
       ],
-      "destination": "/skoro.html",
-      "permanent": false
+      "dest": "/skoro.html",
+      "headers": {
+        "X-Robots-Tag": "noindex"
+      }
+    },
+    {
+      "handle": "filesystem"
+    },
+    {
+      "src": "^/admin$",
+      "dest": "/index.html"
+    },
+    {
+      "src": "^/obshti-uslovia$",
+      "dest": "/obshti-uslovia.html"
+    },
+    {
+      "src": "^/politika-poveritelnost$",
+      "dest": "/politika-poveritelnost.html"
+    },
+    {
+      "src": "^/politika-biskvitki$",
+      "dest": "/politika-biskvitki.html"
     }
   ]
 }
