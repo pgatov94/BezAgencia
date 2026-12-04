@@ -15,17 +15,18 @@
   ],
   "routes": [
     {
-      "src": "^/(?!api/|logo\\.png$|favicon\\.png$).*",
+      "src": "^/(?!api/).*",
       "has": [
         {
           "type": "host",
           "value": "^((www\\.)?bezagencia\\.com|bez-agencia\\.vercel\\.app|bez-agencia-bez-agencia\\.vercel\\.app)$"
         }
       ],
-      "dest": "/skoro.html",
+      "dest": "/prazno.html",
       "headers": {
         "X-Robots-Tag": "noindex"
-      }
+      },
+      "status": 503
     },
     {
       "handle": "filesystem"
