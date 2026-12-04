@@ -37,7 +37,7 @@
       "has": [
         {
           "type": "host",
-          "value": "(www\\.)?bezagencia\\.com"
+          "value": "(www\\.)?bezagencia\\.com|bez-agencia\\.vercel\\.app|bez-agencia-bez-agencia\\.vercel\\.app"
         }
       ],
       "destination": "/skoro.html",
