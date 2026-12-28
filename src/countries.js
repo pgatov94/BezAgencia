@@ -1,0 +1,60 @@
+// Общ списък с дестинации за сайта и таблото.
+export const COUNTRIES = [
+  { id: "al", name: "Албания", cities: [{ id: "tia", name: "Тирана", from: ["sof"] }] },
+  { id: "at", name: "Австрия", cities: [{ id: "vie", name: "Виена", from: ["sof", "bur"] }] },
+  { id: "be", name: "Белгия", cities: [{ id: "crl", name: "Брюксел Шарлероа", from: ["sof", "var"] }] },
+  { id: "cy", name: "Кипър", cities: [{ id: "pfo", name: "Пафос", from: ["sof"] }, { id: "lca", name: "Ларнака", from: ["sof", "var"] }] },
+  { id: "dk", name: "Дания", cities: [{ id: "cph", name: "Копенхаген", from: ["sof"] }] },
+  { id: "eg", name: "Египет", cities: [{ id: "hrg", name: "Хургада", from: ["sof"] }, { id: "ssh", name: "Шарм ел Шейх", from: ["sof"] }] },
+  { id: "fr", name: "Франция", cities: [{ id: "bva", name: "Париж Бове", from: ["sof", "var"] }, { id: "mlh", name: "Базел-Мюлуз-Фрайбург", from: ["sof"] }, { id: "nce", name: "Ница", from: ["sof"] }] },
+  { id: "de", name: "Германия", cities: [
+    { id: "ber", name: "Берлин Бранденбург", from: ["sof", "var"] }, { id: "cgn", name: "Кьолн", from: ["sof"] },
+    { id: "fkb", name: "Карлсруе/Баден-Баден", from: ["sof"] }, { id: "fmm", name: "Мемминген", from: ["sof", "var"] },
+    { id: "nue", name: "Нюрнберг", from: ["sof", "var"] }, { id: "hhn", name: "Франкфурт-Хан", from: ["sof", "var"] },
+    { id: "dtm", name: "Дортмунд", from: ["sof", "var"] }, { id: "ham", name: "Хамбург", from: ["sof", "var"] }, { id: "str", name: "Щутгарт", from: ["sof"] },
+  ]},
+  { id: "gr", name: "Гърция", cities: [
+    { id: "chq", name: "Ханя", from: ["sof"] }, { id: "cfu", name: "Корфу", from: ["sof"] }, { id: "rho", name: "Родос", from: ["sof"] },
+    { id: "jsi", name: "Скиатос", from: ["sof"] }, { id: "ath", name: "Атина", from: ["var"] },
+  ]},
+  { id: "hu", name: "Унгария", cities: [{ id: "bud", name: "Будапеща", from: ["sof", "bur", "var"] }, { id: "deb", name: "Дебрецен", from: ["var"] }] },
+  { id: "ie", name: "Ирландия", cities: [{ id: "dub", name: "Дъблин", from: ["sof", "bur"] }] },
+  { id: "il", name: "Израел", cities: [{ id: "tlv", name: "Тел Авив", from: ["sof", "var"] }] },
+  { id: "lt", name: "Литва", cities: [{ id: "kun", name: "Каунас", from: ["bur"] }] },
+  { id: "it", name: "Италия", cities: [
+    { id: "bri", name: "Бари", from: ["sof"] }, { id: "blq", name: "Болоня", from: ["sof"] }, { id: "cta", name: "Катания", from: ["sof"] },
+    { id: "suf", name: "Ламеция Терме", from: ["sof"] }, { id: "pmo", name: "Палермо", from: ["sof"] }, { id: "psa", name: "Пиза", from: ["sof"] },
+    { id: "trn", name: "Торино", from: ["sof"] }, { id: "tsf", name: "Венеция Тревизо", from: ["sof"] }, { id: "bgy", name: "Милано Бергамо", from: ["sof", "var"] },
+    { id: "mxp", name: "Милано Малпенса", from: ["plv"] }, { id: "nap", name: "Неапол", from: ["sof"] }, { id: "cia", name: "Рим Чиампино", from: ["sof"] },
+    { id: "aho", name: "Алгеро (Сардиния)", from: ["sof"] }, { id: "fco", name: "Рим Фиумичино", from: ["sof", "bur", "var"] }, { id: "rmi", name: "Римини", from: ["sof"] },
+  ]},
+  { id: "jo", name: "Йордания", cities: [{ id: "amm", name: "Аман", from: ["sof"] }] },
+  { id: "md", name: "Молдова", cities: [{ id: "kiv", name: "Кишинев", from: ["sof"] }] },
+  { id: "mt", name: "Малта", cities: [{ id: "mla", name: "Малта", from: ["sof"] }] },
+  { id: "ma", name: "Мароко", cities: [{ id: "rak", name: "Маракеш", from: ["sof"] }] },
+  { id: "nl", name: "Нидерландия", cities: [{ id: "ein", name: "Айндховен", from: ["sof", "var"] }] },
+  { id: "pl", name: "Полша", cities: [
+    { id: "krk", name: "Краков", from: ["sof", "bur", "var"] }, { id: "wro", name: "Вроцлав", from: ["sof", "var"] },
+    { id: "wmi", name: "Варшава Модлин", from: ["sof", "bur", "var"] }, { id: "waw", name: "Варшава Шопен", from: ["sof", "bur"] },
+    { id: "gdn", name: "Гданск", from: ["bur", "var"] }, { id: "poz", name: "Познан", from: ["bur"] },
+    { id: "rdo", name: "Варшава Радом", from: ["bur"] }, { id: "ktw", name: "Катовице", from: ["bur", "var"] }, { id: "luz", name: "Люблин", from: ["bur"] },
+  ]},
+  { id: "cz", name: "Чехия", cities: [{ id: "prg", name: "Прага", from: ["sof"] }] },
+  { id: "ch", name: "Швейцария", cities: [{ id: "bsl", name: "Базел-Мюлуз-Фрайбург", from: ["sof"] }] },
+  { id: "ae", name: "Обединени арабски емирства", cities: [{ id: "auh", name: "Абу Даби", from: ["sof"] }] },
+  { id: "es", name: "Испания", cities: [
+    { id: "alc", name: "Аликанте", from: ["sof"] }, { id: "bcn", name: "Барселона", from: ["sof", "var"] }, { id: "mad", name: "Мадрид", from: ["sof"] },
+    { id: "agp", name: "Малага", from: ["sof"] }, { id: "pmi", name: "Палма де Майорка", from: ["sof"] }, { id: "vlc", name: "Валенсия", from: ["sof"] }, { id: "sdr", name: "Сантандер", from: ["sof"] },
+  ]},
+  { id: "uk", name: "Великобритания", cities: [
+    { id: "bhx", name: "Бирмингам", from: ["sof", "plv"] }, { id: "brs", name: "Бристол", from: ["sof"] }, { id: "edi", name: "Единбург", from: ["sof"] },
+    { id: "lpl", name: "Ливърпул", from: ["sof"] }, { id: "stn", name: "Лондон Станстед", from: ["sof", "plv"] },
+    { id: "ltn", name: "Лондон Лутън", from: ["sof", "plv", "bur", "var"] }, { id: "man", name: "Манчестър", from: ["plv"] },
+  ]},
+  { id: "sk", name: "Словакия", cities: [{ id: "bts", name: "Братислава", from: ["plv", "bur", "var"] }] },
+  // Далечни дестинации извън Европа — без директни полети от България (с прекачване).
+  // Налични са от всички 4 летища; за да ограничиш някое, промени списъка в "from".
+  { id: "id", name: "Индонезия", cities: [{ id: "dps", name: "Бали", from: ["sof", "plv", "var", "bur"] }] },
+  { id: "hk", name: "Хонконг", cities: [{ id: "hkg", name: "Хонконг", from: ["sof", "plv", "var", "bur"] }] },
+  { id: "cn", name: "Китай", cities: [{ id: "szx", name: "Шънджън", from: ["sof", "plv", "var", "bur"] }] },
+];
