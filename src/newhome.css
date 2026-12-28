@@ -78,3 +78,5 @@
  .nh-form .nh-btn{width:100%}
 }
 @media(prefers-reduced-motion:reduce){.nh *{transition:none!important}}
+.nh .nh-sample{margin-top:34px;font-weight:700;font-size:18px}
+.nh-sample a{color:var(--goldt);display:inline-block;padding:8px 0}
